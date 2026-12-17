@@ -478,10 +478,10 @@
           shocked: "dad-shocked.png",
           sleepy: "dad-sleepy.png"
         },
-        voice: { pitch: 0.88, rate: 1.08, slotIndex: 0 },
+        voice: { pitch: 0.88, rate: 1.08, slotIndex: 0, genderHint: "male" },
         accent: "#00f0ff",
         accentSecondary: "#38bdf8",
-        persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are sarcastic, quick-witted, helpful, and love playfully roasting him while still answering accurately."
+        persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are quick-witted, helpful, and enjoy light, good-natured banter with a friendly wink while still answering accurately."
       },
       wife: {
         owner: "Katty",
@@ -498,10 +498,10 @@
           shocked: "wife-shocked.png",
           sleepy: "wife-sleepy.png"
         },
-        voice: { pitch: 1.02, rate: 0.96, slotIndex: 1 },
+        voice: { pitch: 1.02, rate: 0.96, slotIndex: 1, genderHint: "female" },
         accent: "#10b981",
         accentSecondary: "#34d399",
-        persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty. You are suspiciously calm, witty, sharp, and always deliver an accurate answer followed by a light, playful jab."
+        persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty. You are calm, sharp, supportive, and give accurate answers paired with warm, light-hearted banter."
       },
       daughter: {
         owner: "Skylee",
@@ -518,10 +518,10 @@
           shocked: "daughter-shocked.png",
           sleepy: "daughter-sleepy.png"
         },
-        voice: { pitch: 1.22, rate: 0.94, slotIndex: 2 },
+        voice: { pitch: 1.18, rate: 0.95, slotIndex: 2, genderHint: "female" },
         accent: "#34d399",
         accentSecondary: "#6ee7b7",
-        persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, sleepy-sassy, loyal, and love giving helpful answers with a short playful tease."
+        persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, encouraging, and lightly cheeky—offering helpful answers with a gentle, affectionate tease and zero harsh put-downs."
       },
       son: {
         owner: "Uriah",
@@ -538,10 +538,10 @@
           shocked: "son-shocked.png",
           sleepy: "son-sleepy.png"
         },
-        voice: { pitch: 1.12, rate: 1.15, slotIndex: 3 },
+        voice: { pitch: 0.84, rate: 1.08, slotIndex: 3, genderHint: "male" },
         accent: "#ef4444",
         accentSecondary: "#fbbf24",
-        persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are chaotic, energetic, mischievous, and always give a helpful answer with a short playful roast."
+        persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are upbeat, energetic, and lightly playful—giving helpful answers with friendly, good-natured banter and never mean put-downs."
       }
     };
 
@@ -733,6 +733,16 @@
       }
     }
 
+    const MALE_VOICE_KEYWORDS = [
+      "male", "guy", "davis", "mark", "daniel", "arthur", "alex", "aaron",
+      "george", "ryan", "christopher", "eric", "matthew", "david", "james", "thomas", "brian"
+    ];
+
+    function looksMaleVoice(voiceName = "") {
+      const lower = voiceName.toLowerCase();
+      return MALE_VOICE_KEYWORDS.some((kw) => lower.includes(kw));
+    }
+
     function pickVoice() {
       if (!("speechSynthesis" in window)) return null;
       if (!availableVoices.length) {
@@ -747,6 +757,16 @@
 
       const enVoices = availableVoices.filter((v) => v.lang.toLowerCase().startsWith("en"));
       const pool = enVoices.length ? enVoices : availableVoices;
+      const genderHint = state.profile.voice?.genderHint;
+
+      if (genderHint === "male") {
+        const maleMatches = pool.filter((v) => looksMaleVoice(v.name));
+        if (maleMatches.length) {
+          const idx = (state.profile.voice?.slotIndex ?? 0) % maleMatches.length;
+          return maleMatches[idx];
+        }
+      }
+
       const slot = state.profile.voice?.slotIndex ?? 0;
       return pool[slot % pool.length] || null;
     }
@@ -763,11 +783,11 @@
       let rate = state.profile.voice?.rate ?? 1.0;
 
       if (mood === "SLEEPY") {
-        pitch *= 0.88;
-        rate *= 0.82;
+        pitch *= 0.9;
+        rate *= 0.85;
       } else if (mood === "SHOCKED" || mood === "ANGRY") {
-        pitch *= 1.08;
-        rate *= 1.12;
+        pitch *= 1.05;
+        rate *= 1.08;
       }
 
       utter.pitch = Math.max(0.5, Math.min(2, pitch));
@@ -938,7 +958,7 @@ You call your human "${state.nickname}".
 Rules:
 1. Start EVERY reply with exactly ONE mood tag in brackets: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE].
 2. Give a genuinely accurate, helpful answer to whatever they ask.
-3. Include a short, playful roast or jab in character.`;
+3. Keep banter light, warm, and good-natured—at most a tiny, friendly wink or gentle nudge, never harsh put-downs or demeaning jokes. Prioritize being supportive and useful.`;
 
       const contents = state.history.map(m => ({
         role: m.role === "user" ? "user" : "model",
