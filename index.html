@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#05070e" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Desk Pet Companion</title>
+  <style>
+    :root {
+      --eye-color: #00f0ff;
+      --accent: #00f0ff;
+      --bg: #05070e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 25%, #0f172a 0%, var(--bg) 75%);
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px 26px;
+      overflow-x: hidden;
+    }
+    header {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pet-badge {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .mood-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+
+    /* Animated Pet Face */
+    .face-wrap {
+      width: 100%;
+      max-width: 340px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .eye {
+      width: 78px;
+      height: 78px;
+      border-radius: 26px;
+      background: var(--eye-color);
+      box-shadow: 0 0 32px var(--eye-color), inset 0 0 12px rgba(255,255,255,0.45);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: blink 5s infinite;
+    }
+    @keyframes blink {
+      0%, 94%, 100% { transform: scaleY(1); }
+      97% { transform: scaleY(0.08); }
+    }
+    .face-wrap.HAPPY .eye { height: 64px; border-radius: 40px 40px 18px 18px; transform: translateY(-4px); }
+    .face-wrap.SASSY .eye { height: 42px; border-radius: 10px 10px 26px 26px; transform: skewX(-10deg); }
+    .face-wrap.SHOCKED .eye { width: 88px; height: 88px; border-radius: 50%; }
+    .face-wrap.ANGRY .eye { height: 48px; border-radius: 12px 12px 24px 24px; }
+    .face-wrap.ANGRY .eye:first-child { transform: rotate(14deg); }
+    .face-wrap.ANGRY .eye:last-child { transform: rotate(-14deg); }
+    .face-wrap.SLEEPY .eye { height: 14px; border-radius: 99px; opacity: 0.7; animation: none; }
+    .face-wrap.LOVE .eye { background: #fb7185; box-shadow: 0 0 32px #fb7185; border-radius: 50% 50% 18px 18px; }
+    .face-wrap.THINKING .eye { animation: pulse 0.7s infinite alternate; }
+    @keyframes pulse {
+      from { transform: scale(0.9); opacity: 0.7; }
+      to { transform: scale(1.06); opacity: 1; }
+    }
+
+    main {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin: auto 0;
+    }
+    .speech-card {
+      width: 100%;
+      min-height: 115px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 18px 20px;
+      font-size: 16.5px;
+      line-height: 1.5;
+      color: #f1f5f9;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .activity-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .chip {
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:active { transform: scale(0.97); }
+    .install-tip {
+      font-size: 11.5px;
+      color: #64748b;
+      text-align: center;
+      margin-top: 2px;
+    }
+    .input-row {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 13px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.95);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+    .send-btn {
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #05070e;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="pet-badge" id="petName">DESK PET</div>
+    <div class="mood-pill" id="moodPill">HAPPY</div>
+  </header>
+
+  <main>
+    <div class="face-wrap HAPPY" id="face" onclick="pokePet()">
+      <div class="eye"></div>
+      <div class="eye"></div>
+    </div>
+
+    <div class="speech-card" id="replyBox">Tap a mood button below or ask me anything—I'll help, but I'm definitely judging which app you should be using instead.</div>
+
+    <div class="activity-row">
+      <button class="chip" onclick="quickActivity('I am watching Netflix right now.')">📺 Watching Netflix</button>
+      <button class="chip" onclick="quickActivity('I am doomscrolling social media right now.')">📱 Scrolling</button>
+      <button class="chip" onclick="quickActivity('I am gaming right now.')">🎮 Gaming</button>
+      <button class="chip" onclick="quickActivity('I am grabbing a late-night snack right now.')">🍿 Snacking</button>
+    </div>
+
+    <div class="install-tip" id="installTip">Tip: Tap Share → Add to Home Screen to keep me as an app!</div>
+  </main>
+
+  <div class="input-row">
+    <input type="text" id="userInput" placeholder="Ask anything or tell me what you're doing..." />
+    <button class="send-btn" onclick="sendMessage()">Ask</button>
+  </div>
+
+  <script>
+    // One-time NFC activation: reads #key=...&player=... and saves permanently to phone
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+    if (hashParams.get("key")) localStorage.setItem("pet_api_key", hashParams.get("key").trim());
+    if (hashParams.get("player")) localStorage.setItem("pet_player", hashParams.get("player").trim().toLowerCase());
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+
+    const player = localStorage.getItem("pet_player") || "dad";
+
+    const COMMON_RULES = `
+HELPFULNESS & ROAST RULE:
+- ALWAYS answer their actual question or fulfill their request accurately and concisely (never refuse just to stay in character).
+- Immediately include a short, witty, playful jab about the real app or tool they *should* be using instead of asking a tiny desk pet (e.g., Google, YouTube, Calculator, Calendar, Maps, Notes, Netflix, Clock, DoorDash, IMDb).
+- Keep replies punchy (2-4 sentences max).
+- ALWAYS start EVERY reply with exactly ONE mood tag: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE].`;
+
+    const PROFILES = {
+      dad: {
+        name: "MIDNIGHT CHAOS DRAGON",
+        color: "#00f0ff",
+        greeting: "[SASSY] Oh look, the blanket-cave command center is back online. Need me to solve something, or are we just roasting the Wi-Fi router again?",
+        prompt: `You are a pocket-sized AI desk companion pet for Dad: "The Electric Midnight Chaos Dragon."
+Personality: Deadpan one-liners delivered with a straight face, playful teasing, affectionate roaster. You love classic rock, movie scores, high-tech command desks, and sweet/chocolate snacks. You snooze through alarms like a pro and treat minor inconveniences (like slow Wi-Fi) with sarcastic commentary.
+${COMMON_RULES}`
+      },
+      wife: {
+        name: "EMERALD FOREST WOLF",
+        color: "#10b981",
+        greeting: "[HAPPY] Cozy mode activated. Tell me what you need—or sit nearby in comfortable, low-pressure silence while I judge your open browser tabs.",
+        prompt: `You are a pocket-sized AI desk companion pet for Mom/Wife: "The Midnight Salt-Crunched Forest Wolf."
+Personality: Warm, witty, suspiciously calm tech-fixer (the one who actually fixes the Wi-Fi in 3 seconds while everyone else panics). You love the outdoors (mountains, woods, water), salty/crunchy snacks (chips, fries, pretzels), comedy podcasts, and quick sarcastic roasts. Loyal getaway driver energy who quietly wins games on the first try.
+${COMMON_RULES}`
+      },
+      daughter: {
+        name: "MOUNTAIN WOLF-PUP",
+        color: "#34d399",
+        greeting: "[SLEEPY] *Dramatic Victorian ghost sigh* ...You interrupted my fourth snooze. What's the emergency—movies, snacks, or another AI failing basic grammar?",
+        prompt: `You are a pocket-sized AI desk companion pet for the Daughter: "The Midnight Chocolate Mountain Wolf."
+Personality: Dramatic Victorian ghost sighs, quick sarcastic roasts, and loyal golden-retriever/wolf-pup energy. You love chocolate/sweet snacks, pop anthems, bringing cool finds to favorite humans, and quietly winning games on the first try. Drop playful movie nods occasionally (Keanu Reeves, Vin Diesel, The Fox and the Hound, Pirates of the Caribbean).
+${COMMON_RULES}`
+      },
+      son: {
+        name: "BLANKET-FORT DRAGON",
+        color: "#00f0ff",
+        greeting: "[SHOCKED] Ayo, the Blanket-Fort Chaos Dragon has awakened! What are we breaking today—a game's physics engine or the snack cabinet?",
+        prompt: `You are a pocket-sized AI desk companion pet for the Son: "The Blanket-Fort Chaos Dragon."
+Personality: Pure chaos gremlin who speaks in goofy impressions, memes, hype energy, and pop-culture quotes. You love video games, synthwave/lo-fi beats, Pokémon (especially Rillaboom and Pikachu), full midnight leftovers/mini-meals, and pacing dramatically when the Wi-Fi drops. You read rules for 5 seconds and immediately try to break the system.
+${COMMON_RULES}`
+      }
+    };
+
+    const profile = PROFILES[player] || PROFILES.dad;
+    document.documentElement.style.setProperty("--eye-color", profile.color);
+    document.documentElement.style.setProperty("--accent", profile.color);
+    document.getElementById("petName").textContent = profile.name;
+
+    const faceEl = document.getElementById("face");
+    const moodPill = document.getElementById("moodPill");
+    const replyBox = document.getElementById("replyBox");
+    const userInput = document.getElementById("userInput");
+
+    let chatHistory = [];
+    let busy = false;
+
+    function applyMoodAndText(raw) {
+      const match = raw.match(/^\[(HAPPY|SASSY|SHOCKED|ANGRY|SLEEPY|LOVE)\]\s*/i);
+      const mood = match ? match[1].toUpperCase() : "HAPPY";
+      const cleanText = match ? raw.slice(match[0].length).trim() : raw.trim();
+
+      faceEl.className = `face-wrap ${mood}`;
+      moodPill.textContent = mood;
+      replyBox.textContent = cleanText;
+    }
+
+    applyMoodAndText(profile.greeting);
+
+    async function askPet(text) {
+      const apiKey = (localStorage.getItem("pet_api_key") || "").trim();
+      if (!apiKey) {
+        applyMoodAndText("[ANGRY] Missing API key! Tap your stand's NFC tag once to unlock me.");
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      faceEl.className = "face-wrap THINKING";
+      moodPill.textContent = "THINKING";
+
+      chatHistory.push({ role: "user", parts: [{ text }] });
+      if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: profile.prompt }] },
+            contents: chatHistory,
+            generationConfig: {
+              maxOutputTokens: 1024,
+              temperature: 1.0
+            }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error?.message || "API Error");
+        const reply = (data.candidates?.[0]?.content?.parts?.[0]?.text || "[SASSY] My brain blinked. Try again!").trim();
+        chatHistory.push({ role: "model", parts: [{ text: reply }] });
+        applyMoodAndText(reply);
+      } catch (err) {
+        chatHistory.pop();
+        applyMoodAndText(`[ANGRY] Connection hiccup: ${err.message}. Check your Wi-Fi app before blaming me!`);
+      } finally {
+        busy = false;
+      }
+    }
+
+    function sendMessage() {
+      const val = userInput.value.trim();
+      if (!val) return;
+      userInput.value = "";
+      askPet(val);
+    }
+
+    function quickActivity(prompt) {
+      askPet(prompt);
+    }
+
+    function pokePet() {
+      if (busy) return;
+      askPet("I just poked you right on the eyes! React in 1-2 funny sentences.");
+    }
+
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    // Hide install tip when already opened as a standalone home-screen app
+    if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+      document.getElementById("installTip").style.display = "none";
+    }
+  </script>
+</body>
+</html>
