@@ -1,0 +1,9 @@
+{
+  "name": "Desk Pet Companion",
+  "short_name": "Desk Pet",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#05070e",
+  "theme_color": "#05070e",
+  "orientation": "portrait"
+}
