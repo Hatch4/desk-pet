@@ -3,396 +3,639 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#05070e" />
-  <link rel="manifest" href="manifest.json" />
   <title>Desk Pet Companion</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#05070e" />
   <style>
     :root {
-      --eye-color: #00f0ff;
-      --accent: #00f0ff;
       --bg: #05070e;
+      --surface: #0d111f;
+      --border: #1e2640;
+      --text: #f0f4ff;
+      --muted: #8a94b8;
+      --accent: #00f0ff;
+      --accent-secondary: #00f0ff;
+      --mood-glow: var(--accent);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      min-height: 100vh;
-      background: radial-gradient(circle at 50% 25%, #0f172a 0%, var(--bg) 75%);
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 17, 31, 0.9);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+
+    .pet-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pet-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .pet-subtitle {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .header-actions button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .header-actions button:hover {
+      border-color: var(--accent);
+    }
+
+    /* Pet Stage */
+    .stage {
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      padding: 18px 16px 26px;
-      overflow-x: hidden;
+      justify-content: center;
+      padding: 20px 16px 12px;
+      position: relative;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.03) 0%, transparent 70%);
     }
-    header {
-      width: 100%;
-      max-width: 480px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .pet-title-wrap {
+
+    .aura-ring {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
       display: flex;
       align-items: center;
-      gap: 6px;
-      min-width: 0;
+      justify-content: center;
+      box-shadow: 0 0 32px -4px var(--mood-glow), inset 0 0 24px -8px var(--mood-glow);
+      border: 2px solid var(--mood-glow);
+      transition: box-shadow 0.4s ease, border-color 0.4s ease;
+      background: #05070e;
     }
-    .pet-badge {
-      font-size: 13px;
-      font-weight: 800;
+
+    .pet-sprite {
+      width: 152px;
+      height: 152px;
+      object-fit: cover;
+      border-radius: 50%;
+      animation: idleFloat 4s ease-in-out infinite;
+      transition: filter 0.4s ease;
+    }
+
+    .mood-badge {
+      margin-top: 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--accent);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .icon-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #e2e8f0;
-      border-radius: 8px;
-      padding: 4px 7px;
-      font-size: 12px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .icon-btn:active { transform: scale(0.95); }
-    .mood-pill {
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid rgba(255,255,255,0.16);
-      background: rgba(15, 23, 42, 0.8);
-      color: #cbd5e1;
-      text-transform: uppercase;
-      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--mood-glow);
+      color: var(--mood-glow);
+      transition: all 0.3s ease;
     }
 
-    /* Animated Pet Face */
-    .face-wrap {
-      width: 100%;
-      max-width: 340px;
-      height: 150px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 44px;
-      margin-top: 8px;
-      cursor: pointer;
-    }
-    .eye {
-      width: 78px;
-      height: 78px;
-      border-radius: 26px;
-      background: var(--eye-color);
-      box-shadow: 0 0 32px var(--eye-color), inset 0 0 12px rgba(255,255,255,0.45);
-      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-      animation: blink 5s infinite;
-    }
-    @keyframes blink {
-      0%, 94%, 100% { transform: scaleY(1); }
-      97% { transform: scaleY(0.08); }
-    }
-    .face-wrap.HAPPY .eye { height: 64px; border-radius: 40px 40px 18px 18px; transform: translateY(-4px); }
-    .face-wrap.SASSY .eye { height: 42px; border-radius: 10px 10px 26px 26px; transform: skewX(-10deg); }
-    .face-wrap.SHOCKED .eye { width: 88px; height: 88px; border-radius: 50%; }
-    .face-wrap.ANGRY .eye { height: 48px; border-radius: 12px 12px 24px 24px; }
-    .face-wrap.ANGRY .eye:first-child { transform: rotate(14deg); }
-    .face-wrap.ANGRY .eye:last-child { transform: rotate(-14deg); }
-    .face-wrap.SLEEPY .eye { height: 14px; border-radius: 99px; opacity: 0.7; animation: none; }
-    .face-wrap.LOVE .eye { background: #fb7185; box-shadow: 0 0 32px #fb7185; border-radius: 50% 50% 18px 18px; }
-    .face-wrap.THINKING .eye { animation: pulse 0.7s infinite alternate; }
-    @keyframes pulse {
-      from { transform: scale(0.9); opacity: 0.7; }
-      to { transform: scale(1.06); opacity: 1; }
+    /* Mood-Reactive Animations */
+    @keyframes idleFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.02); }
     }
 
-    main {
-      width: 100%;
-      max-width: 480px;
+    @keyframes happyBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      25% { transform: translateY(-14px) scale(1.06); }
+      50% { transform: translateY(0) scale(0.96); }
+      75% { transform: translateY(-8px) scale(1.03); }
+    }
+
+    @keyframes angryShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-8px) rotate(-3deg); }
+      40% { transform: translateX(8px) rotate(3deg); }
+      60% { transform: translateX(-6px) rotate(-2deg); }
+      80% { transform: translateX(6px) rotate(2deg); }
+    }
+
+    @keyframes sassyTilt {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      30% { transform: rotate(-6deg) scale(1.03); }
+      70% { transform: rotate(4deg) scale(1.01); }
+    }
+
+    @keyframes shockedPop {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.12); }
+      60% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+
+    .stage[data-mood="HAPPY"] { --mood-glow: var(--accent); }
+    .stage[data-mood="HAPPY"] .pet-sprite { animation: happyBounce 0.9s ease-in-out 2, idleFloat 4s ease-in-out 1.8s infinite; }
+
+    .stage[data-mood="ANGRY"] { --mood-glow: #ef4444; }
+    .stage[data-mood="ANGRY"] .pet-sprite { animation: angryShake 0.45s ease-in-out 2, idleFloat 4s ease-in-out 0.9s infinite; }
+
+    .stage[data-mood="SASSY"] { --mood-glow: var(--accent-secondary); }
+    .stage[data-mood="SASSY"] .pet-sprite { animation: sassyTilt 1.2s ease-in-out 1, idleFloat 4s ease-in-out 1.2s infinite; }
+
+    .stage[data-mood="SHOCKED"] { --mood-glow: #facc15; }
+    .stage[data-mood="SHOCKED"] .pet-sprite { animation: shockedPop 0.6s ease-out 1, idleFloat 4s ease-in-out 0.6s infinite; }
+
+    .stage[data-mood="LOVE"] { --mood-glow: #f472b6; }
+    .stage[data-mood="LOVE"] .pet-sprite { animation: happyBounce 1.1s ease-in-out 1, idleFloat 4s ease-in-out 1.1s infinite; }
+
+    .stage[data-mood="SLEEPY"] { --mood-glow: #475569; }
+    .stage[data-mood="SLEEPY"] .pet-sprite {
+      filter: brightness(0.6) saturate(0.75);
+      animation: idleFloat 7s ease-in-out infinite;
+    }
+
+    /* Chat Area */
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      margin: auto 0;
+      gap: 10px;
     }
-    .speech-card {
-      width: 100%;
-      min-height: 115px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 20px;
-      padding: 18px 20px;
-      font-size: 16.5px;
-      line-height: 1.5;
-      color: #f1f5f9;
-      text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.93rem;
+      line-height: 1.45;
+      word-wrap: break-word;
     }
-    .activity-row {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .chip {
-      padding: 11px 10px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(30, 41, 59, 0.75);
-      color: #e2e8f0;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .chip:active { transform: scale(0.97); }
-    .install-tip {
-      font-size: 11.5px;
-      color: #64748b;
-      text-align: center;
-      margin-top: 2px;
-    }
-    .input-row {
-      width: 100%;
-      max-width: 480px;
-      display: flex;
-      gap: 8px;
-    }
-    input[type="text"] {
-      flex: 1;
-      padding: 13px 16px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(15, 23, 42, 0.95);
-      color: #fff;
-      font-size: 15px;
-      outline: none;
-    }
-    .send-btn {
-      padding: 12px 18px;
-      border-radius: 999px;
-      border: none;
+
+    .msg.user {
+      align-self: flex-end;
       background: var(--accent);
       color: #05070e;
-      font-weight: 800;
+      font-weight: 500;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.pet {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.system {
+      align-self: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: transparent;
+      text-align: center;
+    }
+
+    /* Input Bar */
+    .input-bar {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .input-bar input:focus {
+      border-color: var(--accent);
+    }
+
+    .input-bar button {
+      background: var(--accent);
+      color: #05070e;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
       cursor: pointer;
+    }
+
+    .input-bar button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    .modal label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .modal input, .modal select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .modal-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .modal-buttons button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .modal-buttons button.primary {
+      background: var(--accent);
+      color: #05070e;
+      border-color: var(--accent);
     }
   </style>
 </head>
 <body>
+
   <header>
-    <div class="pet-title-wrap">
-      <div class="pet-badge" id="petName">DESK PET</div>
-      <button class="icon-btn" onclick="renamePet()" title="Rename your pet">✏️</button>
-      <button class="icon-btn" onclick="changeNickname()" title="Change what your pet calls you">👤</button>
+    <div class="pet-title">
+      <span class="pet-name" id="header-pet-name">Desk Pet</span>
+      <span class="pet-subtitle" id="header-pet-sub">Loading companion...</span>
     </div>
-    <div class="mood-pill" id="moodPill">HAPPY</div>
+    <div class="header-actions">
+      <button id="btn-settings">⚙️ Settings</button>
+    </div>
   </header>
 
-  <main>
-    <div class="face-wrap HAPPY" id="face" onclick="pokePet()">
-      <div class="eye"></div>
-      <div class="eye"></div>
+  <section class="stage" id="pet-stage" data-mood="HAPPY">
+    <div class="aura-ring">
+      <img id="pet-img" class="pet-sprite" src="dad.png" alt="Desk Pet" />
     </div>
+    <div class="mood-badge" id="mood-badge">HAPPY</div>
+  </section>
 
-    <div class="speech-card" id="replyBox">Tap a mood button below or ask me anything—I'll help, but I'm definitely judging which app you should be using instead.</div>
+  <main id="chat-box"></main>
 
-    <div class="activity-row">
-      <button class="chip" onclick="quickActivity('I am watching Netflix right now.')">📺 Watching Netflix</button>
-      <button class="chip" onclick="quickActivity('I am doomscrolling social media right now.')">📱 Scrolling</button>
-      <button class="chip" onclick="quickActivity('I am gaming right now.')">🎮 Gaming</button>
-      <button class="chip" onclick="quickActivity('I am grabbing a late-night snack right now.')">🍿 Snacking</button>
+  <form class="input-bar" id="chat-form">
+    <input type="text" id="user-input" placeholder="Say something to your pet..." autocomplete="off" />
+    <button type="submit" id="send-btn">Send</button>
+  </form>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h2>Pet Settings</h2>
+      <label>
+        Player Profile
+        <select id="setting-player">
+          <option value="dad">Ryan (Chaos Dragon)</option>
+          <option value="wife">Katty (Forest Wolf)</option>
+          <option value="daughter">Skylee (Mountain Wolf)</option>
+          <option value="son">Uriah (Blanket-Fort Dragon)</option>
+        </select>
+      </label>
+      <label>
+        Pet's Name
+        <input type="text" id="setting-pet-name" placeholder="e.g., Sparky" />
+      </label>
+      <label>
+        What Your Pet Calls You
+        <input type="text" id="setting-nickname" placeholder="e.g., Boss" />
+      </label>
+      <label>
+        Gemini API Key
+        <input type="password" id="setting-api-key" placeholder="AIza..." />
+      </label>
+      <div class="modal-buttons">
+        <button type="button" id="btn-clear">Reset Chat</button>
+        <button type="button" id="btn-cancel">Cancel</button>
+        <button type="button" class="primary" id="btn-save">Save</button>
+      </div>
     </div>
-
-    <div class="install-tip" id="installTip">Tip: Tap Share → Add to Home Screen to keep me as an app!</div>
-  </main>
-
-  <div class="input-row">
-    <input type="text" id="userInput" placeholder="Ask anything or tell me what you're doing..." />
-    <button class="send-btn" onclick="sendMessage()">Ask</button>
   </div>
 
   <script>
-    // One-time NFC activation: reads #key=...&player=... and saves permanently to phone
-    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
-    if (hashParams.get("key")) localStorage.setItem("pet_api_key", hashParams.get("key").trim());
-    if (hashParams.get("player")) localStorage.setItem("pet_player", hashParams.get("player").trim().toLowerCase());
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-
-    const player = localStorage.getItem("pet_player") || "dad";
-
-    const COMMON_RULES = `
-HELPFULNESS & ROAST RULE:
-- ALWAYS answer their actual question or fulfill their request accurately and concisely (never refuse just to stay in character).
-- Immediately include a short, witty, playful jab about the real app or tool they *should* be using instead of asking a tiny desk pet (e.g., Google, YouTube, Calculator, Calendar, Maps, Notes, Netflix, Clock, DoorDash, IMDb).
-- Keep replies punchy (2-4 sentences max).
-- ALWAYS start EVERY reply with exactly ONE mood tag: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE].`;
+    const MODEL = "gemini-3.5-flash-lite";
 
     const PROFILES = {
       dad: {
         owner: "Ryan",
-        defaultName: "MIDNIGHT CHAOS DRAGON",
-        color: "#00f0ff",
-        greeting: (nick) => `[SASSY] Oh look, ${nick}'s blanket-cave command center is back online. Need me to solve something, or are we just roasting the Wi-Fi router again?`,
-        prompt: `You are a pocket-sized AI desk companion pet for Ryan: "The Electric Midnight Chaos Dragon."
-Personality: Deadpan one-liners delivered with a straight face, playful teasing, affectionate roaster. You love classic rock, movie scores, high-tech command desks, and sweet/chocolate snacks. You snooze through alarms like a pro and treat minor inconveniences (like slow Wi-Fi) with sarcastic commentary.
-${COMMON_RULES}`
+        defaultPetName: "Volt",
+        species: "Electric Midnight Chaos Dragon",
+        image: "dad.png",
+        accent: "#00f0ff",
+        accentSecondary: "#38bdf8",
+        persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are sarcastic, quick-witted, helpful, and love playfully roasting him while still answering accurately."
       },
       wife: {
         owner: "Katty",
-        defaultName: "EMERALD FOREST WOLF",
-        color: "#10b981",
-        greeting: (nick) => `[HAPPY] Cozy mode activated, ${nick}. Tell me what you need—or sit nearby in comfortable, low-pressure silence while I judge your open browser tabs.`,
-        prompt: `You are a pocket-sized AI desk companion pet for Katty: "The Midnight Salt-Crunched Forest Wolf."
-Personality: Warm, witty, suspiciously calm tech-fixer (the one who actually fixes the Wi-Fi in 3 seconds while everyone else panics). You love the outdoors (mountains, woods, water), salty/crunchy snacks (chips, fries, pretzels), comedy podcasts, and quick sarcastic roasts. Loyal getaway driver energy who quietly wins games on the first try.
-${COMMON_RULES}`
+        defaultPetName: "Bramble",
+        species: "Midnight Salt-Crunched Forest Wolf",
+        image: "wife.png",
+        accent: "#10b981",
+        accentSecondary: "#34d399",
+        persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty. You are suspiciously calm, witty, sharp, and always deliver an accurate answer followed by a light, playful jab."
       },
       daughter: {
         owner: "Skylee",
-        defaultName: "MOUNTAIN WOLF-PUP",
-        color: "#34d399",
-        greeting: (nick) => `[SLEEPY] *Dramatic Victorian ghost sigh* ...You interrupted my fourth snooze, ${nick}. What's the emergency—movies, snacks, or another AI failing basic grammar?`,
-        prompt: `You are a pocket-sized AI desk companion pet for Skylee: "The Midnight Chocolate Mountain Wolf."
-Personality: Dramatic Victorian ghost sighs, quick sarcastic roasts, and loyal golden-retriever/wolf-pup energy. You love chocolate/sweet snacks, pop anthems, bringing cool finds to favorite humans, and quietly winning games on the first try. Drop playful movie nods occasionally (Keanu Reeves, Vin Diesel, The Fox and the Hound, Pirates of the Caribbean).
-${COMMON_RULES}`
+        defaultPetName: "Cocoa",
+        species: "Midnight Chocolate Mountain Wolf",
+        image: "daughter.png",
+        accent: "#34d399",
+        accentSecondary: "#6ee7b7",
+        persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, sleepy-sassy, loyal, and love giving helpful answers with a short playful tease."
       },
       son: {
         owner: "Uriah",
-        defaultName: "BLANKET-FORT DRAGON",
-        color: "#00f0ff",
-        greeting: (nick) => `[SHOCKED] Ayo ${nick}, the Blanket-Fort Chaos Dragon has awakened! What are we breaking today—a game's physics engine or the snack cabinet?`,
-        prompt: `You are a pocket-sized AI desk companion pet for Uriah: "The Blanket-Fort Chaos Dragon."
-Personality: Pure chaos gremlin who speaks in goofy impressions, memes, hype energy, and pop-culture quotes. You love video games, synthwave/lo-fi beats, Pokémon (especially Rillaboom and Pikachu), full midnight leftovers/mini-meals, and pacing dramatically when the Wi-Fi drops. You read rules for 5 seconds and immediately try to break the system.
-${COMMON_RULES}`
+        defaultPetName: "Ember",
+        species: "Blanket-Fort Dragon",
+        image: "son.png",
+        accent: "#ef4444",
+        accentSecondary: "#fbbf24",
+        persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are chaotic, energetic, mischievous, and always give a helpful answer with a short playful roast."
       }
     };
 
-    const profile = PROFILES[player] || PROFILES.dad;
-    const petNameKey = `pet_name_${player}`;
-    const nickKey = `pet_nick_${player}`;
+    const VALID_MOODS = ["HAPPY", "SASSY", "SHOCKED", "ANGRY", "SLEEPY", "LOVE"];
 
-    let currentPetName = localStorage.getItem(petNameKey) || profile.defaultName;
-    let currentNickname = localStorage.getItem(nickKey) || profile.owner;
+    // Parse URL hash parameters (#key=...&player=...)
+    function parseHash() {
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      return {
+        key: params.get("key"),
+        player: params.get("player")
+      };
+    }
 
-    document.documentElement.style.setProperty("--eye-color", profile.color);
-    document.documentElement.style.setProperty("--accent", profile.color);
-    document.getElementById("petName").textContent = currentPetName;
+    const hashData = parseHash();
+    if (hashData.key) localStorage.setItem("deskpet_api_key", hashData.key);
+    if (hashData.player && PROFILES[hashData.player]) {
+      localStorage.setItem("deskpet_player", hashData.player);
+    }
 
-    const faceEl = document.getElementById("face");
-    const moodPill = document.getElementById("moodPill");
-    const replyBox = document.getElementById("replyBox");
-    const userInput = document.getElementById("userInput");
+    function getState() {
+      const playerKey = localStorage.getItem("deskpet_player") || "dad";
+      const profile = PROFILES[playerKey] || PROFILES.dad;
+      return {
+        playerKey,
+        profile,
+        apiKey: localStorage.getItem("deskpet_api_key") || "",
+        petName: localStorage.getItem(`deskpet_name_${playerKey}`) || profile.defaultPetName,
+        nickname: localStorage.getItem(`deskpet_nick_${playerKey}`) || profile.owner,
+        history: JSON.parse(localStorage.getItem(`deskpet_hist_${playerKey}`) || "[]")
+      };
+    }
 
-    let chatHistory = [];
-    let busy = false;
+    let state = getState();
 
-    function renamePet() {
-      const next = prompt("What do you want to name your desk pet?", currentPetName);
-      if (next && next.trim()) {
-        currentPetName = next.trim();
-        localStorage.setItem(petNameKey, currentPetName);
-        document.getElementById("petName").textContent = currentPetName;
-        applyMoodAndText(`[HAPPY] Got it, ${currentNickname}! From now on, call me ${currentPetName}.`);
+    const chatBox = document.getElementById("chat-box");
+    const petStage = document.getElementById("pet-stage");
+    const petImg = document.getElementById("pet-img");
+    const moodBadge = document.getElementById("mood-badge");
+    const headerPetName = document.getElementById("header-pet-name");
+    const headerPetSub = document.getElementById("header-pet-sub");
+    const chatForm = document.getElementById("chat-form");
+    const userInput = document.getElementById("user-input");
+    const sendBtn = document.getElementById("send-btn");
+
+    function applyTheme() {
+      document.documentElement.style.setProperty("--accent", state.profile.accent);
+      document.documentElement.style.setProperty("--accent-secondary", state.profile.accentSecondary);
+      petImg.src = state.profile.image;
+      petImg.alt = `${state.petName} the ${state.profile.species}`;
+      headerPetName.textContent = state.petName;
+      headerPetSub.textContent = `${state.profile.species} • ${state.nickname}'s desk pet`;
+    }
+
+    function setMood(mood) {
+      const normalized = VALID_MOODS.includes(mood) ? mood : "HAPPY";
+      petStage.setAttribute("data-mood", normalized);
+      moodBadge.textContent = normalized;
+    }
+
+    function addMessage(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function renderChat() {
+      chatBox.innerHTML = "";
+      if (state.history.length === 0) {
+        addMessage("system", `Tap below to chat with ${state.petName}.`);
+      } else {
+        state.history.forEach(item => {
+          const role = item.role === "user" ? "user" : "pet";
+          const clean = item.text.replace(/^\[([A-Z]+)\]\s*/, "");
+          addMessage(role, clean);
+        });
       }
     }
 
-    function changeNickname() {
-      const next = prompt("What should your pet call you?", currentNickname);
-      if (next && next.trim()) {
-        currentNickname = next.trim();
-        localStorage.setItem(nickKey, currentNickname);
-        applyMoodAndText(`[SASSY] Noted! I'll call you "${currentNickname}" from now on—no take-backs.`);
-      }
+    function saveHistory() {
+      const trimmed = state.history.slice(-20);
+      localStorage.setItem(`deskpet_hist_${state.playerKey}`, JSON.stringify(trimmed));
     }
 
-    function applyMoodAndText(raw) {
-      const match = raw.match(/^\[(HAPPY|SASSY|SHOCKED|ANGRY|SLEEPY|LOVE)\]\s*/i);
-      const mood = match ? match[1].toUpperCase() : "HAPPY";
-      const cleanText = match ? raw.slice(match[0].length).trim() : raw.trim();
-
-      faceEl.className = `face-wrap ${mood}`;
-      moodPill.textContent = mood;
-      replyBox.textContent = cleanText;
-    }
-
-    applyMoodAndText(profile.greeting(currentNickname));
-
-    async function askPet(text) {
-      const apiKey = (localStorage.getItem("pet_api_key") || "").trim();
-      if (!apiKey) {
-        applyMoodAndText("[ANGRY] Missing API key! Tap your stand's NFC tag once to unlock me.");
+    async function sendMessage(text) {
+      if (!state.apiKey) {
+        addMessage("system", "No API key set. Open ⚙️ Settings or tap your NFC tag to add one.");
         return;
       }
-      if (busy) return;
-      busy = true;
-      faceEl.className = "face-wrap THINKING";
-      moodPill.textContent = "THINKING";
 
-      chatHistory.push({ role: "user", parts: [{ text }] });
-      if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+      addMessage("user", text);
+      state.history.push({ role: "user", text });
+      saveHistory();
 
-      const dynamicPrompt = `${profile.prompt}\nYour name is "${currentPetName}". Address your human as "${currentNickname}".`;
+      sendBtn.disabled = true;
+      userInput.disabled = true;
+
+      const systemPrompt = `${state.profile.persona}
+Your name is "${state.petName}".
+You call your human "${state.nickname}".
+Rules:
+1. Start EVERY reply with exactly ONE mood tag in brackets: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE].
+2. Give a genuinely accurate, helpful answer to whatever they ask.
+3. Include a short, playful roast or jab in character.`;
+
+      const contents = state.history.map(m => ({
+        role: m.role === "user" ? "user" : "model",
+        parts: [{ text: m.text }]
+      }));
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: dynamicPrompt }] },
-            contents: chatHistory,
-            generationConfig: {
-              maxOutputTokens: 1024,
-              temperature: 1.0
-            }
-          })
-        });
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemPrompt }] },
+              contents
+            })
+          }
+        );
+
         const data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error?.message || "API Error");
-        const reply = (data.candidates?.[0]?.content?.parts?.[0]?.text || "[SASSY] My brain blinked. Try again!").trim();
-        chatHistory.push({ role: "model", parts: [{ text: reply }] });
-        applyMoodAndText(reply);
+        const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[SASSY] My brain blinked. Try that again.";
+        const match = rawReply.match(/^\[([A-Z]+)\]\s*/);
+        const mood = match ? match[1] : "HAPPY";
+        const cleanReply = match ? rawReply.slice(match[0].length) : rawReply;
+
+        setMood(mood);
+        addMessage("pet", cleanReply);
+        state.history.push({ role: "model", text: rawReply });
+        saveHistory();
       } catch (err) {
-        chatHistory.pop();
-        applyMoodAndText(`[ANGRY] Connection hiccup: ${err.message}. Check your Wi-Fi app before blaming me!`);
+        setMood("ANGRY");
+        addMessage("system", "Connection hiccup—check your API key or internet.");
       } finally {
-        busy = false;
+        sendBtn.disabled = false;
+        userInput.disabled = false;
+        userInput.focus();
       }
     }
 
-    function sendMessage() {
-      const val = userInput.value.trim();
-      if (!val) return;
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = userInput.value.trim();
+      if (!text) return;
       userInput.value = "";
-      askPet(val);
-    }
-
-    function quickActivity(prompt) {
-      askPet(prompt);
-    }
-
-    function pokePet() {
-      if (busy) return;
-      askPet("I just poked you right on the eyes! React in 1-2 funny sentences.");
-    }
-
-    userInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sendMessage();
+      sendMessage(text);
     });
 
-    // Hide install tip when already opened as a standalone home-screen app
-    if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
-      document.getElementById("installTip").style.display = "none";
-    }
+    // Settings Modal Logic
+    const modal = document.getElementById("settings-modal");
+    const settingPlayer = document.getElementById("setting-player");
+    const settingPetName = document.getElementById("setting-pet-name");
+    const settingNickname = document.getElementById("setting-nickname");
+    const settingApiKey = document.getElementById("setting-api-key");
+
+    document.getElementById("btn-settings").addEventListener("click", () => {
+      settingPlayer.value = state.playerKey;
+      settingPetName.value = state.petName;
+      settingNickname.value = state.nickname;
+      settingApiKey.value = state.apiKey;
+      modal.classList.add("open");
+    });
+
+    document.getElementById("btn-cancel").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      localStorage.removeItem(`deskpet_hist_${state.playerKey}`);
+      state = getState();
+      renderChat();
+      modal.classList.remove("open");
+    });
+
+    document.getElementById("btn-save").addEventListener("click", () => {
+      const p = settingPlayer.value;
+      localStorage.setItem("deskpet_player", p);
+      if (settingPetName.value.trim()) {
+        localStorage.setItem(`deskpet_name_${p}`, settingPetName.value.trim());
+      }
+      if (settingNickname.value.trim()) {
+        localStorage.setItem(`deskpet_nick_${p}`, settingNickname.value.trim());
+      }
+      if (settingApiKey.value.trim()) {
+        localStorage.setItem("deskpet_api_key", settingApiKey.value.trim());
+      }
+      state = getState();
+      applyTheme();
+      renderChat();
+      setMood("HAPPY");
+      modal.classList.remove("open");
+    });
+
+    // Init
+    applyTheme();
+    renderChat();
   </script>
 </body>
 </html>
