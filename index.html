@@ -174,6 +174,11 @@
       100% { transform: scale(1); }
     }
 
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+    }
+
     .stage[data-mood="THINKING"] { --mood-glow: var(--accent-secondary); }
     .stage[data-mood="THINKING"] .pet-sprite { animation: thinkingBob 1.1s ease-in-out infinite; }
 
@@ -253,6 +258,7 @@
 
     .input-bar input {
       flex: 1;
+      min-width: 0;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
@@ -266,7 +272,37 @@
       border-color: var(--accent);
     }
 
-    .input-bar button {
+    .mic-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .mic-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .mic-btn.listening {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #ffffff;
+      animation: micPulse 1.3s infinite;
+    }
+
+    .mic-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      animation: none;
+    }
+
+    .send-btn {
       background: var(--accent);
       color: #05070e;
       border: none;
@@ -274,9 +310,10 @@
       border-radius: 10px;
       font-weight: 700;
       cursor: pointer;
+      flex: 0 0 auto;
     }
 
-    .input-bar button:disabled {
+    .send-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
@@ -379,7 +416,8 @@
 
   <form class="input-bar" id="chat-form">
     <input type="text" id="user-input" placeholder="Say something to your pet..." autocomplete="off" />
-    <button type="submit" id="send-btn">Send</button>
+    <button type="button" class="mic-btn" id="btn-mic" title="Speak your message" aria-label="Speak your message">🎤</button>
+    <button type="submit" class="send-btn" id="send-btn">Send</button>
   </form>
 
   <!-- Settings Modal -->
@@ -570,9 +608,99 @@
     const headerPetSub = document.getElementById("header-pet-sub");
     const chatForm = document.getElementById("chat-form");
     const userInput = document.getElementById("user-input");
+    const btnMic = document.getElementById("btn-mic");
     const sendBtn = document.getElementById("send-btn");
     const btnVoice = document.getElementById("btn-voice");
     const settingVoice = document.getElementById("setting-voice");
+
+    // Speech-to-Text (Web Speech API)
+    const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    let recognition = null;
+    let isListening = false;
+    let finalTranscript = "";
+
+    function setListeningUI(active) {
+      isListening = active;
+      btnMic.classList.toggle("listening", active);
+      btnMic.textContent = active ? "⏹️" : "🎤";
+      btnMic.title = active ? "Stop listening" : "Speak your message";
+      btnMic.setAttribute("aria-label", active ? "Stop listening" : "Speak your message");
+    }
+
+    function stopListening() {
+      if (recognition && isListening) {
+        try {
+          recognition.stop();
+        } catch (_) {}
+      }
+      setListeningUI(false);
+    }
+
+    if (!SpeechRecognitionCtor) {
+      btnMic.disabled = true;
+      btnMic.title = "Speech-to-text not supported in this browser";
+      btnMic.style.display = "none";
+    } else {
+      recognition = new SpeechRecognitionCtor();
+      recognition.lang = navigator.language || "en-US";
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        finalTranscript = "";
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+        userInput.placeholder = "Listening...";
+        setListeningUI(true);
+      };
+
+      recognition.onresult = (event) => {
+        let interimTranscript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+        userInput.value = (finalTranscript + interimTranscript).trimStart();
+      };
+
+      recognition.onerror = (event) => {
+        setListeningUI(false);
+        userInput.placeholder = "Say something to your pet...";
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          addMessage("system", "Microphone access blocked. Allow mic permission in browser settings to speak.");
+        } else if (event.error !== "no-speech" && event.error !== "aborted") {
+          addMessage("system", `Mic hiccup (${event.error}). Try typing or tapping 🎤 again.`);
+        }
+      };
+
+      recognition.onend = () => {
+        setListeningUI(false);
+        userInput.placeholder = "Say something to your pet...";
+        const spokenText = userInput.value.trim();
+        if (spokenText && !sendBtn.disabled) {
+          userInput.value = "";
+          sendMessage(spokenText);
+        }
+      };
+
+      btnMic.addEventListener("click", () => {
+        if (isListening) {
+          stopListening();
+          return;
+        }
+        try {
+          recognition.lang = navigator.language || "en-US";
+          recognition.start();
+        } catch (_) {
+          setListeningUI(false);
+        }
+      });
+    }
 
     function updateVoiceButton() {
       const supported = "speechSynthesis" in window;
@@ -768,7 +896,7 @@
     function renderChat() {
       chatBox.innerHTML = "";
       if (state.history.length === 0) {
-        addMessage("system", `Tap below to chat with ${state.petName}.`);
+        addMessage("system", `Tap below or hit 🎤 to chat with ${state.petName}.`);
       } else {
         state.history.forEach(item => {
           const role = item.role === "user" ? "user" : "pet";
@@ -784,6 +912,8 @@
     }
 
     async function sendMessage(text) {
+      stopListening();
+
       if (!state.apiKey) {
         addMessage("system", "No API key set. Open ⚙️ Settings or tap your NFC tag to add one.");
         return;
@@ -798,6 +928,7 @@
       saveHistory();
 
       sendBtn.disabled = true;
+      btnMic.disabled = true;
       userInput.disabled = true;
       startThinking();
 
@@ -843,6 +974,7 @@ Rules:
         addMessage("system", "Connection hiccup—check your API key or internet.");
       } finally {
         sendBtn.disabled = false;
+        if (SpeechRecognitionCtor) btnMic.disabled = false;
         userInput.disabled = false;
         userInput.focus();
       }
@@ -870,6 +1002,7 @@ Rules:
     });
 
     document.getElementById("btn-settings").addEventListener("click", () => {
+      stopListening();
       settingPlayer.value = state.playerKey;
       settingPetName.value = state.petName;
       settingNickname.value = state.nickname;
