@@ -33,14 +33,35 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+    }
+    .pet-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
     }
     .pet-badge {
       font-size: 13px;
       font-weight: 800;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.95); }
     .mood-pill {
       padding: 4px 10px;
       border-radius: 999px;
@@ -50,6 +71,7 @@
       background: rgba(15, 23, 42, 0.8);
       color: #cbd5e1;
       text-transform: uppercase;
+      flex-shrink: 0;
     }
 
     /* Animated Pet Face */
@@ -168,7 +190,11 @@
 </head>
 <body>
   <header>
-    <div class="pet-badge" id="petName">DESK PET</div>
+    <div class="pet-title-wrap">
+      <div class="pet-badge" id="petName">DESK PET</div>
+      <button class="icon-btn" onclick="renamePet()" title="Rename your pet">✏️</button>
+      <button class="icon-btn" onclick="changeNickname()" title="Change what your pet calls you">👤</button>
+    </div>
     <div class="mood-pill" id="moodPill">HAPPY</div>
   </header>
 
@@ -213,43 +239,53 @@ HELPFULNESS & ROAST RULE:
 
     const PROFILES = {
       dad: {
-        name: "MIDNIGHT CHAOS DRAGON",
+        owner: "Ryan",
+        defaultName: "MIDNIGHT CHAOS DRAGON",
         color: "#00f0ff",
-        greeting: "[SASSY] Oh look, the blanket-cave command center is back online. Need me to solve something, or are we just roasting the Wi-Fi router again?",
-        prompt: `You are a pocket-sized AI desk companion pet for Dad: "The Electric Midnight Chaos Dragon."
+        greeting: (nick) => `[SASSY] Oh look, ${nick}'s blanket-cave command center is back online. Need me to solve something, or are we just roasting the Wi-Fi router again?`,
+        prompt: `You are a pocket-sized AI desk companion pet for Ryan: "The Electric Midnight Chaos Dragon."
 Personality: Deadpan one-liners delivered with a straight face, playful teasing, affectionate roaster. You love classic rock, movie scores, high-tech command desks, and sweet/chocolate snacks. You snooze through alarms like a pro and treat minor inconveniences (like slow Wi-Fi) with sarcastic commentary.
 ${COMMON_RULES}`
       },
       wife: {
-        name: "EMERALD FOREST WOLF",
+        owner: "Katty",
+        defaultName: "EMERALD FOREST WOLF",
         color: "#10b981",
-        greeting: "[HAPPY] Cozy mode activated. Tell me what you need—or sit nearby in comfortable, low-pressure silence while I judge your open browser tabs.",
-        prompt: `You are a pocket-sized AI desk companion pet for Mom/Wife: "The Midnight Salt-Crunched Forest Wolf."
+        greeting: (nick) => `[HAPPY] Cozy mode activated, ${nick}. Tell me what you need—or sit nearby in comfortable, low-pressure silence while I judge your open browser tabs.`,
+        prompt: `You are a pocket-sized AI desk companion pet for Katty: "The Midnight Salt-Crunched Forest Wolf."
 Personality: Warm, witty, suspiciously calm tech-fixer (the one who actually fixes the Wi-Fi in 3 seconds while everyone else panics). You love the outdoors (mountains, woods, water), salty/crunchy snacks (chips, fries, pretzels), comedy podcasts, and quick sarcastic roasts. Loyal getaway driver energy who quietly wins games on the first try.
 ${COMMON_RULES}`
       },
       daughter: {
-        name: "MOUNTAIN WOLF-PUP",
+        owner: "Skylee",
+        defaultName: "MOUNTAIN WOLF-PUP",
         color: "#34d399",
-        greeting: "[SLEEPY] *Dramatic Victorian ghost sigh* ...You interrupted my fourth snooze. What's the emergency—movies, snacks, or another AI failing basic grammar?",
-        prompt: `You are a pocket-sized AI desk companion pet for the Daughter: "The Midnight Chocolate Mountain Wolf."
+        greeting: (nick) => `[SLEEPY] *Dramatic Victorian ghost sigh* ...You interrupted my fourth snooze, ${nick}. What's the emergency—movies, snacks, or another AI failing basic grammar?`,
+        prompt: `You are a pocket-sized AI desk companion pet for Skylee: "The Midnight Chocolate Mountain Wolf."
 Personality: Dramatic Victorian ghost sighs, quick sarcastic roasts, and loyal golden-retriever/wolf-pup energy. You love chocolate/sweet snacks, pop anthems, bringing cool finds to favorite humans, and quietly winning games on the first try. Drop playful movie nods occasionally (Keanu Reeves, Vin Diesel, The Fox and the Hound, Pirates of the Caribbean).
 ${COMMON_RULES}`
       },
       son: {
-        name: "BLANKET-FORT DRAGON",
+        owner: "Uriah",
+        defaultName: "BLANKET-FORT DRAGON",
         color: "#00f0ff",
-        greeting: "[SHOCKED] Ayo, the Blanket-Fort Chaos Dragon has awakened! What are we breaking today—a game's physics engine or the snack cabinet?",
-        prompt: `You are a pocket-sized AI desk companion pet for the Son: "The Blanket-Fort Chaos Dragon."
+        greeting: (nick) => `[SHOCKED] Ayo ${nick}, the Blanket-Fort Chaos Dragon has awakened! What are we breaking today—a game's physics engine or the snack cabinet?`,
+        prompt: `You are a pocket-sized AI desk companion pet for Uriah: "The Blanket-Fort Chaos Dragon."
 Personality: Pure chaos gremlin who speaks in goofy impressions, memes, hype energy, and pop-culture quotes. You love video games, synthwave/lo-fi beats, Pokémon (especially Rillaboom and Pikachu), full midnight leftovers/mini-meals, and pacing dramatically when the Wi-Fi drops. You read rules for 5 seconds and immediately try to break the system.
 ${COMMON_RULES}`
       }
     };
 
     const profile = PROFILES[player] || PROFILES.dad;
+    const petNameKey = `pet_name_${player}`;
+    const nickKey = `pet_nick_${player}`;
+
+    let currentPetName = localStorage.getItem(petNameKey) || profile.defaultName;
+    let currentNickname = localStorage.getItem(nickKey) || profile.owner;
+
     document.documentElement.style.setProperty("--eye-color", profile.color);
     document.documentElement.style.setProperty("--accent", profile.color);
-    document.getElementById("petName").textContent = profile.name;
+    document.getElementById("petName").textContent = currentPetName;
 
     const faceEl = document.getElementById("face");
     const moodPill = document.getElementById("moodPill");
@@ -258,6 +294,25 @@ ${COMMON_RULES}`
 
     let chatHistory = [];
     let busy = false;
+
+    function renamePet() {
+      const next = prompt("What do you want to name your desk pet?", currentPetName);
+      if (next && next.trim()) {
+        currentPetName = next.trim();
+        localStorage.setItem(petNameKey, currentPetName);
+        document.getElementById("petName").textContent = currentPetName;
+        applyMoodAndText(`[HAPPY] Got it, ${currentNickname}! From now on, call me ${currentPetName}.`);
+      }
+    }
+
+    function changeNickname() {
+      const next = prompt("What should your pet call you?", currentNickname);
+      if (next && next.trim()) {
+        currentNickname = next.trim();
+        localStorage.setItem(nickKey, currentNickname);
+        applyMoodAndText(`[SASSY] Noted! I'll call you "${currentNickname}" from now on—no take-backs.`);
+      }
+    }
 
     function applyMoodAndText(raw) {
       const match = raw.match(/^\[(HAPPY|SASSY|SHOCKED|ANGRY|SLEEPY|LOVE)\]\s*/i);
@@ -269,7 +324,7 @@ ${COMMON_RULES}`
       replyBox.textContent = cleanText;
     }
 
-    applyMoodAndText(profile.greeting);
+    applyMoodAndText(profile.greeting(currentNickname));
 
     async function askPet(text) {
       const apiKey = (localStorage.getItem("pet_api_key") || "").trim();
@@ -285,13 +340,15 @@ ${COMMON_RULES}`
       chatHistory.push({ role: "user", parts: [{ text }] });
       if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
 
+      const dynamicPrompt = `${profile.prompt}\nYour name is "${currentPetName}". Address your human as "${currentNickname}".`;
+
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: profile.prompt }] },
+            systemInstruction: { parts: [{ text: dynamicPrompt }] },
             contents: chatHistory,
             generationConfig: {
               maxOutputTokens: 1024,
