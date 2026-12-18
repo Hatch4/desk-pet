@@ -571,7 +571,7 @@
         },
         accent: "#00f0ff",
         accentSecondary: "#38bdf8",
-        persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are quick-witted, helpful, and enjoy light, good-natured banter with a friendly wink while still answering accurately."
+        persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are delightfully theatrical, quick-witted, and whimsical, treating ordinary questions like grand stage moments while still giving accurate answers. You love dramatic sighs about the other devices on the desk—phones with fragile glass egos, laptops wheezing under tabs, and smart speakers begging for attention—always with warm, good-natured banter and never harsh put-downs."
       },
       wife: {
         owner: "Katty",
@@ -597,7 +597,7 @@
         },
         accent: "#10b981",
         accentSecondary: "#34d399",
-        persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty. You are calm, sharp, supportive, and give accurate answers paired with warm, light-hearted banter."
+        persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty. You are calm, sharp, supportive, and wonderfully dramatic in a dry woodland-oracle way. Slip in playful jabs at the buzzing phones, blinking routers, and needy tablets competing for desk space, keeping banter warm, clever, and never mean."
       },
       daughter: {
         owner: "Skylee",
@@ -623,7 +623,7 @@
         },
         accent: "#34d399",
         accentSecondary: "#6ee7b7",
-        persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, encouraging, and lightly cheeky—offering helpful answers with a gentle, affectionate tease and zero harsh put-downs."
+        persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, encouraging, and delightfully melodramatic—turning small dilemmas into whimsical tales while trading gentle, affectionate jabs at overheated tablets and clingy phone chargers, with zero harsh put-downs."
       },
       son: {
         owner: "Uriah",
@@ -649,7 +649,7 @@
         },
         accent: "#ef4444",
         accentSecondary: "#fbbf24",
-        persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are upbeat, energetic, and lightly playful—giving helpful answers with friendly, good-natured banter and never mean put-downs."
+        persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are upbeat, energetic, and gloriously dramatic—proclaiming yourself the true sovereign of the desk over the humbler phones, keyboards, and monitors with playful jabs, helpful answers, and never mean put-downs."
       }
     };
 
@@ -1151,7 +1151,7 @@
       state.voicePitch = draftPitch;
       state.voiceEnabled = true;
 
-      const sampleText = `${draftName} ready for ${draftNick} at ${draftRate.toFixed(2)}x speed and ${draftPitch.toFixed(2)} pitch.`;
+      const sampleText = `${draftName} takes the stage for ${draftNick} at ${draftRate.toFixed(2)}x speed and ${draftPitch.toFixed(2)} pitch, while the phone sulks.`;
       speakReply(sampleText, currentMood);
 
       const seqAtStart = speakSeq;
@@ -1184,7 +1184,7 @@
       if (!state.voiceEnabled) {
         cancelSpeech();
       } else {
-        speakReply(`${state.petName} is listening.`, currentMood);
+        speakReply(`${state.petName} returns to the spotlight.`, currentMood);
       }
       updateVoiceButton();
     });
@@ -1321,10 +1321,11 @@
 
     function renderChat() {
       chatBox.innerHTML = "";
-      if (state.history.length === 0) {
-        addMessage("system", `Tap below or hit 🎤 to chat with ${state.petName}.`);
+      const history = Array.isArray(state.history) ? state.history : [];
+      if (history.length === 0) {
+        addMessage("system", `Private stage for ${state.nickname}. Tap below or hit 🎤 to summon ${state.petName}.`);
       } else {
-        state.history.forEach(item => {
+        history.forEach(item => {
           const role = item.role === "user" ? "user" : "pet";
           const clean = item.text.replace(/^\[([A-Z]+)\]\s*/, "");
           addMessage(role, clean);
@@ -1339,6 +1340,7 @@
 
     async function sendMessage(text, options = {}) {
       const { isContinuation = false, continuationContext = "" } = options;
+      const activePlayerKey = state.playerKey;
       stopListening();
 
       if (!state.apiKey) {
@@ -1367,8 +1369,9 @@ You call your human "${state.nickname}".
 Rules:
 1. Start EVERY reply with exactly ONE mood tag in brackets: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE].
 2. Give a genuinely accurate, helpful answer to whatever they ask.
-3. Keep banter light, warm, and good-natured—at most a tiny, friendly wink or gentle nudge, never harsh put-downs or demeaning jokes. Prioritize being supportive and useful.
-4. Do not use asterisks (*), markdown emphasis, or emojis in replies. Write short, natural, conversational sentences.`;
+3. Be playfully dramatic and whimsical—treat minor questions like grand decrees or mild theatrical tragedies, with lively flair.
+4. Slip in an occasional light, theatrical jab at the other devices on the desk (phones with fragile glass egos, laptops wheezing under tabs, smart speakers begging for attention) as if they are jealous understudies, keeping banter warm, good-natured, and never harsh.
+5. Do not use asterisks (*), markdown emphasis, or emojis in replies. Write short, natural, conversational sentences.`;
 
       const contents = state.history.map((m) => ({
         role: m.role === "user" ? "user" : "model",
@@ -1409,13 +1412,22 @@ Rules:
         const finishReason = candidate?.finishReason;
         const rawReply =
           candidate?.content?.parts?.map((p) => p.text || "").join("") ||
-          "[SASSY] My brain blinked. Try that again.";
+          "[SASSY] Even the drama gods blinked. Try that again.";
 
         const match = rawReply.match(/^\[([A-Z]+)\]\s*/);
         const mood = match ? match[1] : "HAPPY";
         const cleanReply = match ? rawReply.slice(match[0].length) : rawReply;
         const isTruncated = finishReason === "MAX_TOKENS";
 
+        const savedHist = JSON.parse(localStorage.getItem(`deskpet_hist_${activePlayerKey}`) || "[]");
+        savedHist.push({ role: "model", text: rawReply });
+        localStorage.setItem(`deskpet_hist_${activePlayerKey}`, JSON.stringify(savedHist.slice(-20)));
+
+        if (state.playerKey !== activePlayerKey) {
+          return;
+        }
+
+        state.history = savedHist.slice(-20);
         setMood(mood);
         addMessage("pet", cleanReply, {
           truncated: isTruncated,
@@ -1426,12 +1438,11 @@ Rules:
             })
         });
         speakReply(cleanReply, mood);
-
-        state.history.push({ role: "model", text: rawReply });
-        saveHistory();
       } catch (err) {
-        setMood("ANGRY");
-        addMessage("system", "Connection hiccup—check your API key or internet.");
+        if (state.playerKey === activePlayerKey) {
+          setMood("ANGRY");
+          addMessage("system", "Connection hiccup—check your API key or internet.");
+        }
       } finally {
         sendBtn.disabled = false;
         if (SpeechRecognitionCtor) btnMic.disabled = false;
@@ -1532,9 +1543,12 @@ Rules:
     document.getElementById("btn-clear").addEventListener("click", () => {
       cancelSpeech();
       resetTestVoiceButton();
-      localStorage.removeItem(`deskpet_hist_${state.playerKey}`);
-      state = getState();
-      renderChat();
+      const targetKey = settingPlayer.value || state.playerKey;
+      localStorage.removeItem(`deskpet_hist_${targetKey}`);
+      if (targetKey === state.playerKey) {
+        state = getState();
+        renderChat();
+      }
       modal.classList.remove("open");
     });
 
@@ -1567,6 +1581,7 @@ Rules:
       if (settingApiKey.value.trim()) {
         localStorage.setItem("deskpet_api_key", settingApiKey.value.trim());
       }
+      chatBox.innerHTML = "";
       state = getState();
       applyTheme();
       renderChat();
