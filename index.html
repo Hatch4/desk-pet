@@ -246,6 +246,39 @@
       text-align: center;
     }
 
+    .msg-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      max-width: 85%;
+    }
+
+    .msg-wrap .msg.pet {
+      max-width: 100%;
+    }
+
+    .continue-btn {
+      align-self: flex-start;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .continue-btn:hover {
+      background: rgba(0, 240, 255, 0.12);
+    }
+
+    .continue-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     /* Input Bar */
     .input-bar {
       flex: 0 0 auto;
@@ -407,7 +440,7 @@
 
   <section class="stage" id="pet-stage" data-mood="HAPPY">
     <div class="aura-ring">
-      <img id="pet-img" class="pet-sprite" src="dad-happy.png" alt="Desk Pet" />
+      <img id="pet-img" class="pet-sprite" src="dad.png" alt="Desk Pet" />
     </div>
     <div class="mood-badge" id="mood-badge">HAPPY</div>
   </section>
@@ -471,14 +504,14 @@
           idle: "dad.png",
           tilt: "dad-tilt.png",
           turn: "dad-turn.png",
-          happy: "dad-happy.png",
-          love: "dad-happy.png",
-          sassy: "dad-sassy.png",
-          angry: "dad-sassy.png",
-          shocked: "dad-shocked.png",
-          sleepy: "dad-sleepy.png"
+          happy: "dad.png",
+          love: "dad.png",
+          sassy: "dad-tilt.png",
+          angry: "dad-turn.png",
+          shocked: "dad-turn.png",
+          sleepy: "dad-tilt.png"
         },
-        voice: { pitch: 0.88, rate: 1.08, slotIndex: 0, genderHint: "male" },
+        voice: { pitch: 0.88, rate: 1.02, slotIndex: 0, genderHint: "male" },
         accent: "#00f0ff",
         accentSecondary: "#38bdf8",
         persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are quick-witted, helpful, and enjoy light, good-natured banter with a friendly wink while still answering accurately."
@@ -518,7 +551,7 @@
           shocked: "daughter-shocked.png",
           sleepy: "daughter-sleepy.png"
         },
-        voice: { pitch: 1.18, rate: 0.95, slotIndex: 2, genderHint: "female" },
+        voice: { pitch: 1.14, rate: 0.96, slotIndex: 2, genderHint: "female" },
         accent: "#34d399",
         accentSecondary: "#6ee7b7",
         persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, encouraging, and lightly cheeky—offering helpful answers with a gentle, affectionate tease and zero harsh put-downs."
@@ -538,7 +571,7 @@
           shocked: "son-shocked.png",
           sleepy: "son-sleepy.png"
         },
-        voice: { pitch: 0.84, rate: 1.08, slotIndex: 3, genderHint: "male" },
+        voice: { pitch: 0.86, rate: 1.02, slotIndex: 3, genderHint: "male" },
         accent: "#ef4444",
         accentSecondary: "#fbbf24",
         persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are upbeat, energetic, and lightly playful—giving helpful answers with friendly, good-natured banter and never mean put-downs."
@@ -601,6 +634,8 @@
     let availableVoices = [];
     let speakTimer = null;
     let speakSeq = 0;
+    let activeUtterance = null;
+    let keepAliveTimer = null;
 
     const chatBox = document.getElementById("chat-box");
     const petStage = document.getElementById("pet-stage");
@@ -621,10 +656,17 @@
     let isListening = false;
     let finalTranscript = "";
 
+    function stopKeepAlive() {
+      clearInterval(keepAliveTimer);
+      keepAliveTimer = null;
+      activeUtterance = null;
+    }
+
     function cancelSpeech() {
       speakSeq += 1;
       clearTimeout(speakTimer);
       speakTimer = null;
+      stopKeepAlive();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -769,9 +811,21 @@
       "george", "ryan", "christopher", "eric", "matthew", "david", "james", "thomas", "brian"
     ];
 
+    const QUALITY_VOICE_KEYWORDS = [
+      "natural", "enhanced", "premium", "neural", "siri", "google"
+    ];
+
     function looksMaleVoice(voiceName = "") {
       const lower = voiceName.toLowerCase();
       return MALE_VOICE_KEYWORDS.some((kw) => lower.includes(kw));
+    }
+
+    function scoreVoiceQuality(voice) {
+      const lower = (voice.name || "").toLowerCase();
+      let score = 0;
+      if (voice.localService) score += 1;
+      if (QUALITY_VOICE_KEYWORDS.some((kw) => lower.includes(kw))) score += 3;
+      return score;
     }
 
     function pickVoice() {
@@ -785,9 +839,11 @@
       }
 
       const enVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
-      const pool = enVoices.length ? enVoices : voices;
-      const genderHint = state.profile.voice?.genderHint;
+      const pool = (enVoices.length ? enVoices : voices)
+        .slice()
+        .sort((a, b) => scoreVoiceQuality(b) - scoreVoiceQuality(a));
 
+      const genderHint = state.profile.voice?.genderHint;
       if (genderHint === "male") {
         const maleMatches = pool.filter((v) => looksMaleVoice(v.name));
         if (maleMatches.length) {
@@ -800,17 +856,95 @@
       return pool[slot % pool.length] || null;
     }
 
+    function sanitizeForSpeech(text) {
+      return String(text || "")
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\*{1,3}([^*]+)\*{1,3}/g, "$1")
+        .replace(/_{1,3}([^_]+)_{1,3}/g, "$1")
+        .replace(/\*+/g, " ")
+        .replace(/\s*[—–-]{1,2}\s*/g, ", ")
+        .replace(/[()[\]]/g, ", ")
+        .replace(/\s+([.,!?;:])/g, "$1")
+        .replace(/,{2,}/g, ",")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stripMarkdownForDisplay(text) {
+      return String(text || "")
+        .replace(/\*{1,3}([^*]+)\*{1,3}/g, "$1")
+        .replace(/\*+/g, "")
+        .trim();
+    }
+
+    function splitIntoSpeechChunks(text) {
+      const cleaned = sanitizeForSpeech(text);
+      if (!cleaned) return [];
+
+      const sentences = cleaned.match(/[^.!?]+[.!?]*/g) || [cleaned];
+      const chunks = [];
+
+      for (const s of sentences) {
+        const trimmed = s.trim();
+        if (!trimmed) continue;
+
+        if (trimmed.length <= 100) {
+          chunks.push(trimmed);
+          continue;
+        }
+
+        const subClauses = trimmed.match(/[^,;]+[,;]*/g) || [trimmed];
+        let buffer = "";
+        for (const clause of subClauses) {
+          const part = clause.trim();
+          if (!part) continue;
+          if ((buffer + " " + part).trim().length <= 90) {
+            buffer = (buffer + " " + part).trim();
+          } else {
+            if (buffer) chunks.push(buffer);
+            buffer = part;
+          }
+        }
+        if (buffer) chunks.push(buffer);
+      }
+
+      return chunks;
+    }
+
     function speakReply(text, mood = "HAPPY") {
-      if (!state.voiceEnabled || !("speechSynthesis" in window) || !text) return;
+      const chunks = splitIntoSpeechChunks(text);
+      if (!state.voiceEnabled || !("speechSynthesis" in window) || !chunks.length) return;
 
       cancelSpeech();
       const seq = speakSeq;
+      const chosen = pickVoice();
 
-      speakTimer = setTimeout(() => {
-        if (seq !== speakSeq || !state.voiceEnabled) return;
+      let basePitch = state.profile.voice?.pitch ?? 1.0;
+      let baseRate = state.profile.voice?.rate ?? 1.0;
 
-        const utter = new SpeechSynthesisUtterance(text);
-        const chosen = pickVoice();
+      if (mood === "SLEEPY") {
+        basePitch *= 0.92;
+        baseRate *= 0.88;
+      } else if (mood === "SHOCKED" || mood === "ANGRY") {
+        basePitch *= 1.04;
+        baseRate *= 1.04;
+      } else if (mood === "HAPPY") {
+        baseRate *= 1.0;
+      }
+
+      basePitch = Math.max(0.5, Math.min(2, basePitch));
+      baseRate = Math.max(0.5, Math.min(1.12, baseRate));
+
+      const speakNext = (index) => {
+        if (seq !== speakSeq || !state.voiceEnabled || index >= chunks.length) {
+          stopKeepAlive();
+          return;
+        }
+
+        const utter = new SpeechSynthesisUtterance(chunks[index]);
+        activeUtterance = utter;
+        window.__activeUtterance = utter;
 
         if (chosen) {
           utter.voice = chosen;
@@ -819,21 +953,37 @@
           utter.lang = navigator.language || "en-US";
         }
 
-        let pitch = state.profile.voice?.pitch ?? 1.0;
-        let rate = state.profile.voice?.rate ?? 1.0;
+        utter.pitch = basePitch;
+        utter.rate = baseRate;
 
-        if (mood === "SLEEPY") {
-          pitch *= 0.9;
-          rate *= 0.85;
-        } else if (mood === "SHOCKED" || mood === "ANGRY") {
-          pitch *= 1.05;
-          rate *= 1.08;
-        }
+        let finished = false;
+        const advance = () => {
+          if (finished || seq !== speakSeq || !state.voiceEnabled) return;
+          finished = true;
+          clearTimeout(speakTimer);
+          const pauseMs = /[.!?]$/.test(chunks[index]) ? 120 : 65;
+          speakTimer = setTimeout(() => speakNext(index + 1), pauseMs);
+        };
 
-        utter.pitch = Math.max(0.5, Math.min(2, pitch));
-        utter.rate = Math.max(0.5, Math.min(2, rate));
+        utter.onend = advance;
+        utter.onerror = advance;
+
         window.speechSynthesis.speak(utter);
-      }, 60);
+
+        stopKeepAlive();
+        activeUtterance = utter;
+        keepAliveTimer = setInterval(() => {
+          if (seq !== speakSeq || !window.speechSynthesis.speaking) {
+            stopKeepAlive();
+            return;
+          }
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        }, 4000);
+      };
+
+      speakTimer = setTimeout(() => speakNext(0), 60);
     }
 
     if ("speechSynthesis" in window) {
@@ -946,10 +1096,41 @@
       scheduleIdleGlance();
     }
 
-    function addMessage(role, text) {
+    function removeContinueButtons() {
+      chatBox.querySelectorAll(".continue-btn").forEach((btn) => btn.remove());
+    }
+
+    function addMessage(role, text, options = {}) {
+      const { truncated = false, onContinue = null } = options;
+
+      if (role === "pet" && truncated && typeof onContinue === "function") {
+        removeContinueButtons();
+        const wrap = document.createElement("div");
+        wrap.className = "msg-wrap";
+
+        const div = document.createElement("div");
+        div.className = "msg pet";
+        div.textContent = stripMarkdownForDisplay(text);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "continue-btn";
+        btn.textContent = "Continue";
+        btn.addEventListener("click", () => {
+          btn.disabled = true;
+          onContinue();
+        }, { once: true });
+
+        wrap.appendChild(div);
+        wrap.appendChild(btn);
+        chatBox.appendChild(wrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return;
+      }
+
       const div = document.createElement("div");
       div.className = `msg ${role}`;
-      div.textContent = text;
+      div.textContent = role === "pet" ? stripMarkdownForDisplay(text) : text;
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
@@ -972,7 +1153,8 @@
       localStorage.setItem(`deskpet_hist_${state.playerKey}`, JSON.stringify(trimmed));
     }
 
-    async function sendMessage(text) {
+    async function sendMessage(text, options = {}) {
+      const { isContinuation = false, continuationContext = "" } = options;
       stopListening();
 
       if (!state.apiKey) {
@@ -981,10 +1163,13 @@
       }
 
       cancelSpeech();
+      removeContinueButtons();
 
-      addMessage("user", text);
-      state.history.push({ role: "user", text });
-      saveHistory();
+      if (!isContinuation) {
+        addMessage("user", text);
+        state.history.push({ role: "user", text });
+        saveHistory();
+      }
 
       sendBtn.disabled = true;
       btnMic.disabled = true;
@@ -997,12 +1182,24 @@ You call your human "${state.nickname}".
 Rules:
 1. Start EVERY reply with exactly ONE mood tag in brackets: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE].
 2. Give a genuinely accurate, helpful answer to whatever they ask.
-3. Keep banter light, warm, and good-natured—at most a tiny, friendly wink or gentle nudge, never harsh put-downs or demeaning jokes. Prioritize being supportive and useful.`;
+3. Keep banter light, warm, and good-natured—at most a tiny, friendly wink or gentle nudge, never harsh put-downs or demeaning jokes. Prioritize being supportive and useful.
+4. Do not use asterisks (*), markdown emphasis, or emojis in replies. Write short, natural, conversational sentences.`;
 
-      const contents = state.history.map(m => ({
+      const contents = state.history.map((m) => ({
         role: m.role === "user" ? "user" : "model",
         parts: [{ text: m.text }]
       }));
+
+      if (isContinuation && continuationContext) {
+        contents.push({
+          role: "user",
+          parts: [
+            {
+              text: `Continue your previous reply seamlessly from the exact cutoff without repeating what you already said. Ended at: "${continuationContext.slice(-220)}"`
+            }
+          ]
+        });
+      }
 
       try {
         const res = await fetch(
@@ -1012,20 +1209,39 @@ Rules:
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemPrompt }] },
+              generationConfig: { maxOutputTokens: 768 },
               contents
             })
           }
         );
 
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
         const data = await res.json();
-        const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[SASSY] My brain blinked. Try that again.";
+        const candidate = data?.candidates?.[0];
+        const finishReason = candidate?.finishReason;
+        const rawReply =
+          candidate?.content?.parts?.map((p) => p.text || "").join("") ||
+          "[SASSY] My brain blinked. Try that again.";
+
         const match = rawReply.match(/^\[([A-Z]+)\]\s*/);
         const mood = match ? match[1] : "HAPPY";
         const cleanReply = match ? rawReply.slice(match[0].length) : rawReply;
+        const isTruncated = finishReason === "MAX_TOKENS";
 
         setMood(mood);
-        addMessage("pet", cleanReply);
+        addMessage("pet", cleanReply, {
+          truncated: isTruncated,
+          onContinue: () =>
+            sendMessage(text, {
+              isContinuation: true,
+              continuationContext: cleanReply
+            })
+        });
         speakReply(cleanReply, mood);
+
         state.history.push({ role: "model", text: rawReply });
         saveHistory();
       } catch (err) {
