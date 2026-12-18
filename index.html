@@ -599,6 +599,8 @@
     let idleTimer = null;
     let thinkingTimer = null;
     let availableVoices = [];
+    let speakTimer = null;
+    let speakSeq = 0;
 
     const chatBox = document.getElementById("chat-box");
     const petStage = document.getElementById("pet-stage");
@@ -618,6 +620,15 @@
     let recognition = null;
     let isListening = false;
     let finalTranscript = "";
+
+    function cancelSpeech() {
+      speakSeq += 1;
+      clearTimeout(speakTimer);
+      speakTimer = null;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
 
     function setListeningUI(active) {
       isListening = active;
@@ -648,9 +659,7 @@
 
       recognition.onstart = () => {
         finalTranscript = "";
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-        }
+        cancelSpeech();
         userInput.placeholder = "Listening...";
         setListeningUI(true);
       };
@@ -713,20 +722,42 @@
       btnVoice.classList.toggle("active-voice", state.voiceEnabled);
     }
 
+    function getUniqueVoices() {
+      if (!("speechSynthesis" in window)) return [];
+      const raw = window.speechSynthesis.getVoices() || [];
+      const seen = new Set();
+      const unique = [];
+
+      for (const v of raw) {
+        const normName = (v.name || "").trim().toLowerCase();
+        const normLang = (v.lang || "").trim().toLowerCase();
+        const normUri = (v.voiceURI || "").trim().toLowerCase();
+        const key = `${normName}|${normLang}|${normUri || normName}`;
+        const altKey = `${normName}|${normLang}`;
+        if (seen.has(key) || seen.has(altKey)) continue;
+        seen.add(key);
+        seen.add(altKey);
+        unique.push(v);
+      }
+
+      availableVoices = unique;
+      return unique;
+    }
+
     function populateVoiceDropdown(selectedName = "") {
       if (!("speechSynthesis" in window)) return;
-      availableVoices = window.speechSynthesis.getVoices();
+      const voices = getUniqueVoices();
       const prevValue = selectedName || settingVoice.value;
       settingVoice.innerHTML = `<option value="">Auto (Default for Profile)</option>`;
 
-      availableVoices.forEach((v) => {
+      voices.forEach((v) => {
         const opt = document.createElement("option");
         opt.value = v.name;
         opt.textContent = `${v.name} (${v.lang})`;
         settingVoice.appendChild(opt);
       });
 
-      if (prevValue && availableVoices.some((v) => v.name === prevValue)) {
+      if (prevValue && voices.some((v) => v.name === prevValue)) {
         settingVoice.value = prevValue;
       } else {
         settingVoice.value = "";
@@ -745,18 +776,16 @@
 
     function pickVoice() {
       if (!("speechSynthesis" in window)) return null;
-      if (!availableVoices.length) {
-        availableVoices = window.speechSynthesis.getVoices();
-      }
-      if (!availableVoices.length) return null;
+      const voices = getUniqueVoices();
+      if (!voices.length) return null;
 
       if (state.voiceName) {
-        const exact = availableVoices.find((v) => v.name === state.voiceName);
+        const exact = voices.find((v) => v.name === state.voiceName);
         if (exact) return exact;
       }
 
-      const enVoices = availableVoices.filter((v) => v.lang.toLowerCase().startsWith("en"));
-      const pool = enVoices.length ? enVoices : availableVoices;
+      const enVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
+      const pool = enVoices.length ? enVoices : voices;
       const genderHint = state.profile.voice?.genderHint;
 
       if (genderHint === "male") {
@@ -773,26 +802,38 @@
 
     function speakReply(text, mood = "HAPPY") {
       if (!state.voiceEnabled || !("speechSynthesis" in window) || !text) return;
-      window.speechSynthesis.cancel();
 
-      const utter = new SpeechSynthesisUtterance(text);
-      const chosen = pickVoice();
-      if (chosen) utter.voice = chosen;
+      cancelSpeech();
+      const seq = speakSeq;
 
-      let pitch = state.profile.voice?.pitch ?? 1.0;
-      let rate = state.profile.voice?.rate ?? 1.0;
+      speakTimer = setTimeout(() => {
+        if (seq !== speakSeq || !state.voiceEnabled) return;
 
-      if (mood === "SLEEPY") {
-        pitch *= 0.9;
-        rate *= 0.85;
-      } else if (mood === "SHOCKED" || mood === "ANGRY") {
-        pitch *= 1.05;
-        rate *= 1.08;
-      }
+        const utter = new SpeechSynthesisUtterance(text);
+        const chosen = pickVoice();
 
-      utter.pitch = Math.max(0.5, Math.min(2, pitch));
-      utter.rate = Math.max(0.5, Math.min(2, rate));
-      window.speechSynthesis.speak(utter);
+        if (chosen) {
+          utter.voice = chosen;
+          utter.lang = chosen.lang || navigator.language || "en-US";
+        } else {
+          utter.lang = navigator.language || "en-US";
+        }
+
+        let pitch = state.profile.voice?.pitch ?? 1.0;
+        let rate = state.profile.voice?.rate ?? 1.0;
+
+        if (mood === "SLEEPY") {
+          pitch *= 0.9;
+          rate *= 0.85;
+        } else if (mood === "SHOCKED" || mood === "ANGRY") {
+          pitch *= 1.05;
+          rate *= 1.08;
+        }
+
+        utter.pitch = Math.max(0.5, Math.min(2, pitch));
+        utter.rate = Math.max(0.5, Math.min(2, rate));
+        window.speechSynthesis.speak(utter);
+      }, 60);
     }
 
     if ("speechSynthesis" in window) {
@@ -807,7 +848,7 @@
       state.voiceEnabled = !state.voiceEnabled;
       localStorage.setItem(`deskpet_voice_on_${state.playerKey}`, String(state.voiceEnabled));
       if (!state.voiceEnabled) {
-        window.speechSynthesis.cancel();
+        cancelSpeech();
       } else {
         speakReply(`${state.petName} is listening.`, currentMood);
       }
@@ -939,9 +980,7 @@
         return;
       }
 
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      cancelSpeech();
 
       addMessage("user", text);
       state.history.push({ role: "user", text });
