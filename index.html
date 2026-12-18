@@ -369,7 +369,7 @@
 
     .modal {
       width: 100%;
-      max-width: 380px;
+      max-width: 420px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -377,6 +377,8 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      max-height: 92dvh;
+      overflow-y: auto;
     }
 
     .modal h2 {
@@ -401,21 +403,54 @@
       font-size: 0.9rem;
     }
 
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .range-value {
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      padding: 0;
+    }
+
     .modal-buttons {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: 8px;
       margin-top: 6px;
     }
 
     .modal-buttons button {
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: transparent;
       color: var(--text);
       cursor: pointer;
       font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .modal-buttons button.secondary {
+      border-color: var(--accent);
+      color: var(--accent);
+      margin-right: auto;
+    }
+
+    .modal-buttons button.secondary:hover {
+      background: rgba(0, 240, 255, 0.12);
     }
 
     .modal-buttons button.primary {
@@ -481,10 +516,26 @@
         </select>
       </label>
       <label>
+        <span class="range-header">
+          <span>Speech Rate</span>
+          <span class="range-value" id="setting-rate-value">1.00x</span>
+        </span>
+        <input type="range" id="setting-rate" min="0.60" max="1.45" step="0.02" value="1.00" />
+      </label>
+      <label>
+        <span class="range-header">
+          <span>Speech Pitch</span>
+          <span class="range-value" id="setting-pitch-value">1.00</span>
+        </span>
+        <input type="range" id="setting-pitch" min="0.50" max="1.60" step="0.02" value="1.00" />
+      </label>
+      <label>
         Gemini API Key
         <input type="password" id="setting-api-key" placeholder="AIza..." />
       </label>
       <div class="modal-buttons">
+        <button type="button" class="secondary" id="btn-test-voice">▶ Test Voice</button>
+        <button type="button" id="btn-reset-defaults">Reset Defaults</button>
         <button type="button" id="btn-clear">Reset Chat</button>
         <button type="button" id="btn-cancel">Cancel</button>
         <button type="button" class="primary" id="btn-save">Save</button>
@@ -511,7 +562,13 @@
           shocked: "dad-turn.png",
           sleepy: "dad-tilt.png"
         },
-        voice: { pitch: 0.88, rate: 1.02, slotIndex: 0, genderHint: "male" },
+        voice: {
+          pitch: 0.84,
+          rate: 1.16,
+          slotIndex: 0,
+          genderHint: "male",
+          preferredVoices: ["Guy", "Daniel", "Arthur", "Alex", "David", "Mark", "Ryan", "George", "Christopher"]
+        },
         accent: "#00f0ff",
         accentSecondary: "#38bdf8",
         persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are quick-witted, helpful, and enjoy light, good-natured banter with a friendly wink while still answering accurately."
@@ -531,7 +588,13 @@
           shocked: "wife-shocked.png",
           sleepy: "wife-sleepy.png"
         },
-        voice: { pitch: 1.02, rate: 0.96, slotIndex: 1, genderHint: "female" },
+        voice: {
+          pitch: 1.04,
+          rate: 1.08,
+          slotIndex: 1,
+          genderHint: "female",
+          preferredVoices: []
+        },
         accent: "#10b981",
         accentSecondary: "#34d399",
         persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty. You are calm, sharp, supportive, and give accurate answers paired with warm, light-hearted banter."
@@ -551,7 +614,13 @@
           shocked: "daughter-shocked.png",
           sleepy: "daughter-sleepy.png"
         },
-        voice: { pitch: 1.14, rate: 0.96, slotIndex: 2, genderHint: "female" },
+        voice: {
+          pitch: 1.14,
+          rate: 1.10,
+          slotIndex: 2,
+          genderHint: "female",
+          preferredVoices: []
+        },
         accent: "#34d399",
         accentSecondary: "#6ee7b7",
         persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, encouraging, and lightly cheeky—offering helpful answers with a gentle, affectionate tease and zero harsh put-downs."
@@ -571,7 +640,13 @@
           shocked: "son-shocked.png",
           sleepy: "son-sleepy.png"
         },
-        voice: { pitch: 0.86, rate: 1.02, slotIndex: 3, genderHint: "male" },
+        voice: {
+          pitch: 0.88,
+          rate: 1.18,
+          slotIndex: 3,
+          genderHint: "male",
+          preferredVoices: ["Christopher", "Matthew", "James", "Thomas", "Aaron", "Brian", "Eric", "Guy", "Daniel"]
+        },
         accent: "#ef4444",
         accentSecondary: "#fbbf24",
         persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are upbeat, energetic, and lightly playful—giving helpful answers with friendly, good-natured banter and never mean put-downs."
@@ -612,6 +687,28 @@
       localStorage.setItem("deskpet_player", hashData.player);
     }
 
+    function getSavedRate(playerKey, profile) {
+      const raw = localStorage.getItem(`deskpet_rate_${playerKey}`);
+      const parsed = raw !== null ? parseFloat(raw) : (profile.voice?.rate ?? 1.0);
+      if (!Number.isFinite(parsed)) return 1.0;
+      return Math.max(0.6, Math.min(1.45, parsed));
+    }
+
+    function getSavedPitch(playerKey, profile) {
+      const raw = localStorage.getItem(`deskpet_pitch_${playerKey}`);
+      const parsed = raw !== null ? parseFloat(raw) : (profile.voice?.pitch ?? 1.0);
+      if (!Number.isFinite(parsed)) return 1.0;
+      return Math.max(0.5, Math.min(1.6, parsed));
+    }
+
+    function formatRateLabel(rate) {
+      return `${Number(rate).toFixed(2)}x`;
+    }
+
+    function formatPitchLabel(pitch) {
+      return Number(pitch).toFixed(2);
+    }
+
     function getState() {
       const playerKey = localStorage.getItem("deskpet_player") || "dad";
       const profile = PROFILES[playerKey] || PROFILES.dad;
@@ -622,6 +719,8 @@
         petName: localStorage.getItem(`deskpet_name_${playerKey}`) || profile.defaultPetName,
         nickname: localStorage.getItem(`deskpet_nick_${playerKey}`) || profile.owner,
         voiceName: localStorage.getItem(`deskpet_voice_name_${playerKey}`) || "",
+        voiceRate: getSavedRate(playerKey, profile),
+        voicePitch: getSavedPitch(playerKey, profile),
         voiceEnabled: localStorage.getItem(`deskpet_voice_on_${playerKey}`) !== "false",
         history: JSON.parse(localStorage.getItem(`deskpet_hist_${playerKey}`) || "[]")
       };
@@ -649,12 +748,18 @@
     const sendBtn = document.getElementById("send-btn");
     const btnVoice = document.getElementById("btn-voice");
     const settingVoice = document.getElementById("setting-voice");
+    const settingRate = document.getElementById("setting-rate");
+    const settingRateValue = document.getElementById("setting-rate-value");
+    const settingPitch = document.getElementById("setting-pitch");
+    const settingPitchValue = document.getElementById("setting-pitch-value");
+    const btnTestVoice = document.getElementById("btn-test-voice");
 
     // Speech-to-Text (Web Speech API)
     const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     let recognition = null;
     let isListening = false;
     let finalTranscript = "";
+    let isPreviewingVoice = false;
 
     function stopKeepAlive() {
       clearInterval(keepAliveTimer);
@@ -670,6 +775,11 @@
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
+    }
+
+    function resetTestVoiceButton() {
+      isPreviewingVoice = false;
+      btnTestVoice.textContent = "▶ Test Voice";
     }
 
     function setListeningUI(active) {
@@ -811,6 +921,11 @@
       "george", "ryan", "christopher", "eric", "matthew", "david", "james", "thomas", "brian"
     ];
 
+    const FEMALE_VOICE_KEYWORDS = [
+      "female", "woman", "girl", "aria", "jenny", "michelle", "samantha",
+      "victoria", "karen", "moira", "tessa", "fiona", "zoe", "ava", "siri", "google us english"
+    ];
+
     const QUALITY_VOICE_KEYWORDS = [
       "natural", "enhanced", "premium", "neural", "siri", "google"
     ];
@@ -818,6 +933,11 @@
     function looksMaleVoice(voiceName = "") {
       const lower = voiceName.toLowerCase();
       return MALE_VOICE_KEYWORDS.some((kw) => lower.includes(kw));
+    }
+
+    function looksFemaleVoice(voiceName = "") {
+      const lower = voiceName.toLowerCase();
+      return FEMALE_VOICE_KEYWORDS.some((kw) => lower.includes(kw));
     }
 
     function scoreVoiceQuality(voice) {
@@ -843,12 +963,20 @@
         .slice()
         .sort((a, b) => scoreVoiceQuality(b) - scoreVoiceQuality(a));
 
+      const preferred = state.profile.voice?.preferredVoices || [];
+      for (const target of preferred) {
+        const match = pool.find((v) => (v.name || "").toLowerCase().includes(target.toLowerCase()));
+        if (match) return match;
+      }
+
       const genderHint = state.profile.voice?.genderHint;
       if (genderHint === "male") {
-        const maleMatches = pool.filter((v) => looksMaleVoice(v.name));
-        if (maleMatches.length) {
-          const idx = (state.profile.voice?.slotIndex ?? 0) % maleMatches.length;
-          return maleMatches[idx];
+        const malePool = pool.filter(
+          (v) => looksMaleVoice(v.name) || (!looksFemaleVoice(v.name) && !/natural|neural/i.test(v.name))
+        );
+        if (malePool.length) {
+          const idx = (state.profile.voice?.slotIndex ?? 0) % malePool.length;
+          return malePool[idx];
         }
       }
 
@@ -920,21 +1048,19 @@
       const seq = speakSeq;
       const chosen = pickVoice();
 
-      let basePitch = state.profile.voice?.pitch ?? 1.0;
-      let baseRate = state.profile.voice?.rate ?? 1.0;
+      let basePitch = state.voicePitch ?? state.profile.voice?.pitch ?? 1.0;
+      let baseRate = state.voiceRate ?? state.profile.voice?.rate ?? 1.0;
 
       if (mood === "SLEEPY") {
         basePitch *= 0.92;
-        baseRate *= 0.88;
+        baseRate *= 0.94;
       } else if (mood === "SHOCKED" || mood === "ANGRY") {
         basePitch *= 1.04;
-        baseRate *= 1.04;
-      } else if (mood === "HAPPY") {
-        baseRate *= 1.0;
+        baseRate *= 1.08;
       }
 
       basePitch = Math.max(0.5, Math.min(2, basePitch));
-      baseRate = Math.max(0.5, Math.min(1.12, baseRate));
+      baseRate = Math.max(0.6, Math.min(1.45, baseRate));
 
       const speakNext = (index) => {
         if (seq !== speakSeq || !state.voiceEnabled || index >= chunks.length) {
@@ -985,6 +1111,64 @@
 
       speakTimer = setTimeout(() => speakNext(0), 60);
     }
+
+    function previewVoiceSettings() {
+      if (!("speechSynthesis" in window)) return;
+
+      if (isPreviewingVoice) {
+        cancelSpeech();
+        resetTestVoiceButton();
+        return;
+      }
+
+      const draftPlayer = settingPlayer.value || state.playerKey;
+      const draftProfile = PROFILES[draftPlayer] || state.profile;
+      const draftName = (settingPetName.value || "").trim() || draftProfile.defaultPetName;
+      const draftNick = (settingNickname.value || "").trim() || draftProfile.owner;
+      const draftVoiceName = settingVoice.value;
+      const draftRate = Math.max(
+        0.6,
+        Math.min(1.45, parseFloat(settingRate.value) || draftProfile.voice?.rate || 1.0)
+      );
+      const draftPitch = Math.max(
+        0.5,
+        Math.min(1.6, parseFloat(settingPitch.value) || draftProfile.voice?.pitch || 1.0)
+      );
+
+      const prevProfile = state.profile;
+      const prevVoiceName = state.voiceName;
+      const prevVoiceRate = state.voiceRate;
+      const prevVoicePitch = state.voicePitch;
+      const prevVoiceEnabled = state.voiceEnabled;
+
+      cancelSpeech();
+      isPreviewingVoice = true;
+      btnTestVoice.textContent = "⏹ Stop";
+
+      state.profile = draftProfile;
+      state.voiceName = draftVoiceName;
+      state.voiceRate = draftRate;
+      state.voicePitch = draftPitch;
+      state.voiceEnabled = true;
+
+      const sampleText = `${draftName} ready for ${draftNick} at ${draftRate.toFixed(2)}x speed and ${draftPitch.toFixed(2)} pitch.`;
+      speakReply(sampleText, currentMood);
+
+      const seqAtStart = speakSeq;
+      const checkDone = setInterval(() => {
+        if (seqAtStart !== speakSeq || (!window.speechSynthesis.speaking && !speakTimer)) {
+          clearInterval(checkDone);
+          state.profile = prevProfile;
+          state.voiceName = prevVoiceName;
+          state.voiceRate = prevVoiceRate;
+          state.voicePitch = prevVoicePitch;
+          state.voiceEnabled = prevVoiceEnabled;
+          resetTestVoiceButton();
+        }
+      }, 250);
+    }
+
+    btnTestVoice.addEventListener("click", previewVoiceSettings);
 
     if ("speechSynthesis" in window) {
       populateVoiceDropdown();
@@ -1163,6 +1347,7 @@
       }
 
       cancelSpeech();
+      resetTestVoiceButton();
       removeContinueButtons();
 
       if (!isContinuation) {
@@ -1270,10 +1455,33 @@ Rules:
     const settingNickname = document.getElementById("setting-nickname");
     const settingApiKey = document.getElementById("setting-api-key");
 
+    function syncRateControl(rate) {
+      const clamped = Math.max(0.6, Math.min(1.45, Number(rate) || 1.0));
+      settingRate.value = clamped.toFixed(2);
+      settingRateValue.textContent = formatRateLabel(clamped);
+    }
+
+    function syncPitchControl(pitch) {
+      const clamped = Math.max(0.5, Math.min(1.6, Number(pitch) || 1.0));
+      settingPitch.value = clamped.toFixed(2);
+      settingPitchValue.textContent = formatPitchLabel(clamped);
+    }
+
+    settingRate.addEventListener("input", () => {
+      syncRateControl(settingRate.value);
+    });
+
+    settingPitch.addEventListener("input", () => {
+      syncPitchControl(settingPitch.value);
+    });
+
     settingPlayer.addEventListener("change", () => {
       const p = settingPlayer.value;
+      const profile = PROFILES[p] || PROFILES.dad;
       const savedVoice = localStorage.getItem(`deskpet_voice_name_${p}`) || "";
       populateVoiceDropdown(savedVoice);
+      syncRateControl(getSavedRate(p, profile));
+      syncPitchControl(getSavedPitch(p, profile));
     });
 
     document.getElementById("btn-settings").addEventListener("click", () => {
@@ -1283,14 +1491,47 @@ Rules:
       settingNickname.value = state.nickname;
       settingApiKey.value = state.apiKey;
       populateVoiceDropdown(state.voiceName);
+      syncRateControl(state.voiceRate);
+      syncPitchControl(state.voicePitch);
       modal.classList.add("open");
     });
 
+    document.getElementById("btn-reset-defaults").addEventListener("click", () => {
+      const p = settingPlayer.value || state.playerKey;
+      const profile = PROFILES[p] || PROFILES.dad;
+
+      cancelSpeech();
+      resetTestVoiceButton();
+
+      localStorage.removeItem(`deskpet_name_${p}`);
+      localStorage.removeItem(`deskpet_nick_${p}`);
+      localStorage.removeItem(`deskpet_voice_name_${p}`);
+      localStorage.removeItem(`deskpet_rate_${p}`);
+      localStorage.removeItem(`deskpet_pitch_${p}`);
+
+      settingPetName.value = profile.defaultPetName;
+      settingNickname.value = profile.owner;
+      populateVoiceDropdown("");
+      syncRateControl(profile.voice?.rate ?? 1.0);
+      syncPitchControl(profile.voice?.pitch ?? 1.0);
+
+      if (p === state.playerKey) {
+        state = getState();
+        applyTheme();
+        renderChat();
+        setMood("HAPPY");
+      }
+    });
+
     document.getElementById("btn-cancel").addEventListener("click", () => {
+      cancelSpeech();
+      resetTestVoiceButton();
       modal.classList.remove("open");
     });
 
     document.getElementById("btn-clear").addEventListener("click", () => {
+      cancelSpeech();
+      resetTestVoiceButton();
       localStorage.removeItem(`deskpet_hist_${state.playerKey}`);
       state = getState();
       renderChat();
@@ -1298,7 +1539,11 @@ Rules:
     });
 
     document.getElementById("btn-save").addEventListener("click", () => {
+      cancelSpeech();
+      resetTestVoiceButton();
       const p = settingPlayer.value;
+      const pProfile = PROFILES[p] || PROFILES.dad;
+
       localStorage.setItem("deskpet_player", p);
       if (settingPetName.value.trim()) {
         localStorage.setItem(`deskpet_name_${p}`, settingPetName.value.trim());
@@ -1307,6 +1552,18 @@ Rules:
         localStorage.setItem(`deskpet_nick_${p}`, settingNickname.value.trim());
       }
       localStorage.setItem(`deskpet_voice_name_${p}`, settingVoice.value);
+
+      const nextRate = Math.max(
+        0.6,
+        Math.min(1.45, parseFloat(settingRate.value) || getSavedRate(p, pProfile))
+      );
+      const nextPitch = Math.max(
+        0.5,
+        Math.min(1.6, parseFloat(settingPitch.value) || getSavedPitch(p, pProfile))
+      );
+      localStorage.setItem(`deskpet_rate_${p}`, String(nextRate));
+      localStorage.setItem(`deskpet_pitch_${p}`, String(nextPitch));
+
       if (settingApiKey.value.trim()) {
         localStorage.setItem("deskpet_api_key", settingApiKey.value.trim());
       }
