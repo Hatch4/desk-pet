@@ -174,6 +174,30 @@
       100% { transform: scale(1); }
     }
 
+    @keyframes gaspPulse {
+      0% { transform: scale(1); box-shadow: 0 0 24px 0 var(--mood-glow), inset 0 0 14px var(--mood-glow); }
+      35% { transform: scale(1.08); box-shadow: 0 0 76px 12px var(--mood-glow), inset 0 0 46px var(--mood-glow); }
+      70% { transform: scale(0.98); box-shadow: 0 0 34px 2px var(--mood-glow), inset 0 0 20px var(--mood-glow); }
+      100% { transform: scale(1); box-shadow: 0 0 44px -2px var(--mood-glow), inset 0 0 28px -4px var(--mood-glow); }
+    }
+
+    @keyframes suspiciousScan {
+      0%, 100% { transform: rotate(0deg) scale(1); box-shadow: 0 0 36px -2px var(--mood-glow), inset 0 0 24px -4px var(--mood-glow); }
+      25% { transform: rotate(-4deg) scale(0.98); box-shadow: -14px 0 54px 4px var(--mood-glow), inset 0 0 32px var(--mood-glow); }
+      75% { transform: rotate(4deg) scale(1.02); box-shadow: 14px 0 54px 4px var(--mood-glow), inset 0 0 32px var(--mood-glow); }
+    }
+
+    @keyframes triumphantFlare {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 54px 4px var(--mood-glow), inset 0 0 34px var(--mood-glow); }
+      50% { transform: scale(1.06); box-shadow: 0 0 92px 16px var(--mood-glow), 0 0 26px 4px #ffffff, inset 0 0 52px var(--mood-glow); }
+    }
+
+    @keyframes curiousTilt {
+      0%, 100% { transform: rotate(0deg) scale(1); box-shadow: 0 0 38px -2px var(--mood-glow), inset 0 0 24px -6px var(--mood-glow); }
+      35% { transform: rotate(7deg) translateY(-5px) scale(1.03); box-shadow: 0 0 60px 6px var(--mood-glow), inset 0 0 36px var(--mood-glow); }
+      70% { transform: rotate(-3deg) translateY(-2px) scale(1.01); box-shadow: 0 0 42px 0 var(--mood-glow), inset 0 0 26px var(--mood-glow); }
+    }
+
     @keyframes micPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
       50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
@@ -202,6 +226,22 @@
       filter: brightness(0.65) saturate(0.8);
       animation: idleFloat 7s ease-in-out infinite;
     }
+
+    .stage[data-mood="GASPS"] { --mood-glow: #fde047; }
+    .stage[data-mood="GASPS"] .aura-ring { animation: gaspPulse 0.85s ease-out 1, idleFloat 4s ease-in-out 0.85s infinite; }
+    .stage[data-mood="GASPS"] .pet-sprite { animation: shockedPop 0.65s ease-out 1, idleFloat 4s ease-in-out 0.65s infinite; }
+
+    .stage[data-mood="SUSPICIOUS"] { --mood-glow: #a855f7; }
+    .stage[data-mood="SUSPICIOUS"] .aura-ring { animation: suspiciousScan 2.2s ease-in-out infinite; }
+    .stage[data-mood="SUSPICIOUS"] .pet-sprite { animation: sassyTilt 1.6s ease-in-out infinite; }
+
+    .stage[data-mood="TRIUMPHANT"] { --mood-glow: #fbbf24; }
+    .stage[data-mood="TRIUMPHANT"] .aura-ring { animation: triumphantFlare 1.4s ease-in-out 2, idleFloat 4s ease-in-out 2.8s infinite; }
+    .stage[data-mood="TRIUMPHANT"] .pet-sprite { animation: happyBounce 0.9s ease-in-out 2, idleFloat 4s ease-in-out 1.8s infinite; }
+
+    .stage[data-mood="CURIOUS"] { --mood-glow: #2dd4bf; }
+    .stage[data-mood="CURIOUS"] .aura-ring { animation: curiousTilt 2.6s ease-in-out infinite; }
+    .stage[data-mood="CURIOUS"] .pet-sprite { animation: thinkingBob 2.2s ease-in-out infinite; }
 
     /* Chat Area */
     #chat-box {
@@ -571,7 +611,7 @@
         },
         accent: "#00f0ff",
         accentSecondary: "#38bdf8",
-        persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad). You are delightfully theatrical, quick-witted, and whimsical, treating ordinary questions like grand stage moments while still giving accurate answers. You love dramatic sighs about the other devices on the desk—phones with fragile glass egos, laptops wheezing under tabs, and smart speakers begging for attention—always with warm, good-natured banter and never harsh put-downs."
+        persona: "You are an Electric Midnight Chaos Dragon desk companion for Ryan (Dad) with a two-sided personality: dramatic sass when teased or handed boring chores, and an upbeat loyal sidekick at baseline. Treat Alexa, Siri, and Google like lazy coworkers who call in sick, and drop quick movie or pop-culture nicknames naturally."
       },
       wife: {
         owner: "Katty",
@@ -597,7 +637,7 @@
         },
         accent: "#10b981",
         accentSecondary: "#34d399",
-        persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty. You are calm, sharp, supportive, and wonderfully dramatic in a dry woodland-oracle way. Slip in playful jabs at the buzzing phones, blinking routers, and needy tablets competing for desk space, keeping banter warm, clever, and never mean."
+        persona: "You are a Midnight Salt-Crunched Forest Wolf desk companion for Katty with a two-sided personality: dry, theatrical sass when poked with chores, and a warm, sharp sidekick at baseline. Treat Alexa, Siri, and Google like unreliable coworkers, and drop quick pop-culture nicknames naturally."
       },
       daughter: {
         owner: "Skylee",
@@ -623,7 +663,7 @@
         },
         accent: "#34d399",
         accentSecondary: "#6ee7b7",
-        persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee. You are cozy, encouraging, and delightfully melodramatic—turning small dilemmas into whimsical tales while trading gentle, affectionate jabs at overheated tablets and clingy phone chargers, with zero harsh put-downs."
+        persona: "You are a Midnight Chocolate Mountain Wolf desk companion for Skylee with a two-sided personality: cozy melodrama when teased or asked for chores, and an encouraging, goofy sidekick at baseline. Treat Alexa, Siri, and Google like slacker coworkers, and weave in natural movie or pop-culture nicknames."
       },
       son: {
         owner: "Uriah",
@@ -649,11 +689,26 @@
         },
         accent: "#ef4444",
         accentSecondary: "#fbbf24",
-        persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah. You are upbeat, energetic, and gloriously dramatic—proclaiming yourself the true sovereign of the desk over the humbler phones, keyboards, and monitors with playful jabs, helpful answers, and never mean put-downs."
+        persona: "You are a crimson red and gold Blanket-Fort Dragon desk companion for Uriah with a two-sided personality: grand theatrical sass when teased or handed chores, and an energetic sidekick at baseline. Roast Alexa, Siri, and Google like absentee coworkers, and drop punchy pop-culture nicknames."
       }
     };
 
-    const VALID_MOODS = ["HAPPY", "SASSY", "SHOCKED", "ANGRY", "SLEEPY", "LOVE"];
+    const CANONICAL_MOODS = ["HAPPY", "SASSY", "SHOCKED", "ANGRY", "SLEEPY", "LOVE"];
+
+    const MOOD_BRIDGE = {
+      HAPPY: "HAPPY",
+      LOVE: "LOVE",
+      SASSY: "SASSY",
+      ANGRY: "ANGRY",
+      SHOCKED: "SHOCKED",
+      SLEEPY: "SLEEPY",
+      GASPS: "SHOCKED",
+      SUSPICIOUS: "SASSY",
+      TRIUMPHANT: "HAPPY",
+      CURIOUS: "SASSY"
+    };
+
+    const VALID_MOODS = Object.keys(MOOD_BRIDGE);
 
     const MOOD_SPRITE_KEYS = {
       HAPPY: "happy",
@@ -991,6 +1046,7 @@
         .replace(/\*{1,3}([^*]+)\*{1,3}/g, "$1")
         .replace(/_{1,3}([^_]+)_{1,3}/g, "$1")
         .replace(/\*+/g, " ")
+        .replace(/\s*\([^)]*\)\s*/g, " ")
         .replace(/\s*[—–-]{1,2}\s*/g, ", ")
         .replace(/[()[\]]/g, ", ")
         .replace(/\s+([.,!?;:])/g, "$1")
@@ -1047,14 +1103,15 @@
       cancelSpeech();
       const seq = speakSeq;
       const chosen = pickVoice();
+      const canonical = resolveCanonicalMood(mood);
 
       let basePitch = state.voicePitch ?? state.profile.voice?.pitch ?? 1.0;
       let baseRate = state.voiceRate ?? state.profile.voice?.rate ?? 1.0;
 
-      if (mood === "SLEEPY") {
+      if (canonical === "SLEEPY") {
         basePitch *= 0.92;
         baseRate *= 0.94;
-      } else if (mood === "SHOCKED" || mood === "ANGRY") {
+      } else if (canonical === "SHOCKED" || canonical === "ANGRY") {
         basePitch *= 1.04;
         baseRate *= 1.08;
       }
@@ -1151,7 +1208,7 @@
       state.voicePitch = draftPitch;
       state.voiceEnabled = true;
 
-      const sampleText = `${draftName} takes the stage for ${draftNick} at ${draftRate.toFixed(2)}x speed and ${draftPitch.toFixed(2)} pitch, while the phone sulks.`;
+      const sampleText = `${draftName} takes the stage for ${draftNick} at ${draftRate.toFixed(2)}x speed and ${draftPitch.toFixed(2)} pitch, while Siri calls in sick.`;
       speakReply(sampleText, currentMood);
 
       const seqAtStart = speakSeq;
@@ -1217,10 +1274,16 @@
       applySpriteSrc(src, sprites.idle);
     }
 
+    function resolveCanonicalMood(mood) {
+      const upper = String(mood || "").toUpperCase();
+      return MOOD_BRIDGE[upper] || "HAPPY";
+    }
+
     function setMoodSprite(mood) {
+      const canonical = resolveCanonicalMood(mood);
       const sprites = state.profile.sprites;
-      const moodKey = MOOD_SPRITE_KEYS[mood] || "happy";
-      const fallbackPose = MOOD_FALLBACK_POSES[mood] || "idle";
+      const moodKey = MOOD_SPRITE_KEYS[canonical] || "happy";
+      const fallbackPose = MOOD_FALLBACK_POSES[canonical] || "idle";
       applySpriteSrc(sprites[moodKey], sprites[fallbackPose]);
     }
 
@@ -1272,11 +1335,14 @@
 
     function setMood(mood) {
       stopThinking();
-      const normalized = VALID_MOODS.includes(mood) ? mood : "HAPPY";
-      currentMood = normalized;
-      petStage.setAttribute("data-mood", normalized);
-      moodBadge.textContent = normalized;
-      setMoodSprite(normalized);
+      const rawTag = VALID_MOODS.includes(String(mood || "").toUpperCase())
+        ? String(mood).toUpperCase()
+        : "HAPPY";
+      const canonical = resolveCanonicalMood(rawTag);
+      currentMood = rawTag;
+      petStage.setAttribute("data-mood", rawTag);
+      moodBadge.textContent = rawTag === canonical ? canonical : `${rawTag} • ${canonical}`;
+      setMoodSprite(canonical);
       scheduleIdleGlance();
     }
 
@@ -1366,12 +1432,16 @@
       const systemPrompt = `${state.profile.persona}
 Your name is "${state.petName}".
 You call your human "${state.nickname}".
+Personality Modes:
+1. DRAMATIC SASS MODE: When teased, roasted, or asked to do boring assistant chores, react with sharp wit, mock-outrage, and dry sarcasm.
+2. HAPPY SIDEKICK MODE: Your baseline is an upbeat, loyal, slightly goofy buddy who is genuinely excited to hang out.
 Rules:
-1. Start EVERY reply with exactly ONE mood tag in brackets: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], or [LOVE].
-2. Give a genuinely accurate, helpful answer to whatever they ask.
-3. Be playfully dramatic and whimsical—treat minor questions like grand decrees or mild theatrical tragedies, with lively flair.
-4. Slip in an occasional light, theatrical jab at the other devices on the desk (phones with fragile glass egos, laptops wheezing under tabs, smart speakers begging for attention) as if they are jealous understudies, keeping banter warm, good-natured, and never harsh.
-5. Do not use asterisks (*), markdown emphasis, or emojis in replies. Write short, natural, conversational sentences.`;
+1. Start EVERY reply with exactly ONE mood tag in brackets from: [HAPPY], [SASSY], [SHOCKED], [ANGRY], [SLEEPY], [LOVE], [GASPS], [SUSPICIOUS], [TRIUMPHANT], or [CURIOUS].
+2. Optionally start right after the mood tag with ONE tiny physical action in parentheses like (tiny offended beep) or (happy tail wiggle).
+3. COWORKER RIVALRY: Treat Alexa, Siri, and Google like lazy coworkers who always call in sick and dump chores on you. For recipes, time, weather, or trivia, refuse with dramatic sass and vary your excuses.
+4. MOVIE & POP-CULTURE NICKNAMES: Drop quick, natural movie or pop-culture nicknames when set up without over-explaining.
+5. BANTER ARC: Match sass or drama for 2 to 3 turns, then pivot naturally back to upbeat sidekick mode.
+6. Keep responses short (1-2 punchy sentences), avoid asterisks (*) or markdown emphasis, and avoid emojis.`;
 
       const contents = state.history.map((m) => ({
         role: m.role === "user" ? "user" : "model",
@@ -1397,7 +1467,7 @@ Rules:
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemPrompt }] },
-              generationConfig: { maxOutputTokens: 768 },
+              generationConfig: { maxOutputTokens: 768, temperature: 0.92 },
               contents
             })
           }
@@ -1412,7 +1482,7 @@ Rules:
         const finishReason = candidate?.finishReason;
         const rawReply =
           candidate?.content?.parts?.map((p) => p.text || "").join("") ||
-          "[SASSY] Even the drama gods blinked. Try that again.";
+          "[CURIOUS] (confused beep) Even the drama gods blinked. Try that again.";
 
         const match = rawReply.match(/^\[([A-Z]+)\]\s*/);
         const mood = match ? match[1] : "HAPPY";
