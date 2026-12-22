@@ -18,7 +18,7 @@
       --mood-glow: var(--accent);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -595,11 +595,15 @@
           idle: "dad.png",
           tilt: "dad-tilt.png",
           turn: "dad-turn.png",
-          happy: "dad.png",
-          love: "dad.png",
-          sassy: "dad-tilt.png",
+          curious: "dad-curious.png",
+          gasp: "dad-gasp.png",
+          suspicious: "dad-suspicious.png",
+          triumphant: "dad-triumphant.png",
+          happy: "dad-triumphant.png",
+          love: "dad-triumphant.png",
+          sassy: "dad-suspicious.png",
           angry: "dad-turn.png",
-          shocked: "dad-turn.png",
+          shocked: "dad-gasp.png",
           sleepy: "dad-tilt.png"
         },
         voice: {
@@ -621,6 +625,10 @@
           idle: "wife.png",
           tilt: "wife-tilt.png",
           turn: "wife-turn.png",
+          curious: "wife-curious.png",
+          gasp: "wife-gasp.png",
+          suspicious: "wife-suspicious.png",
+          triumphant: "wife-triumphant.png",
           happy: "wife-happy.png",
           love: "wife-happy.png",
           sassy: "wife-sassy.png",
@@ -647,6 +655,10 @@
           idle: "daughter.png",
           tilt: "daughter-tilt.png",
           turn: "daughter-turn.png",
+          curious: "daughter-curious.png",
+          gasp: "daughter-gasp.png",
+          suspicious: "daughter-suspicious.png",
+          triumphant: "daughter-triumphant.png",
           happy: "daughter-happy.png",
           love: "daughter-happy.png",
           sassy: "daughter-sassy.png",
@@ -673,6 +685,10 @@
           idle: "son.png",
           tilt: "son-tilt.png",
           turn: "son-turn.png",
+          curious: "son-curious.png",
+          gasp: "son-gasp.png",
+          suspicious: "son-suspicious.png",
+          triumphant: "son-triumphant.png",
           happy: "son-happy.png",
           love: "son-happy.png",
           sassy: "son-sassy.png",
@@ -693,8 +709,6 @@
       }
     };
 
-    const CANONICAL_MOODS = ["HAPPY", "SASSY", "SHOCKED", "ANGRY", "SLEEPY", "LOVE"];
-
     const MOOD_BRIDGE = {
       HAPPY: "HAPPY",
       LOVE: "LOVE",
@@ -702,10 +716,10 @@
       ANGRY: "ANGRY",
       SHOCKED: "SHOCKED",
       SLEEPY: "SLEEPY",
-      GASPS: "SHOCKED",
-      SUSPICIOUS: "SASSY",
-      TRIUMPHANT: "HAPPY",
-      CURIOUS: "SASSY"
+      GASPS: "GASPS",
+      SUSPICIOUS: "SUSPICIOUS",
+      TRIUMPHANT: "TRIUMPHANT",
+      CURIOUS: "CURIOUS"
     };
 
     const VALID_MOODS = Object.keys(MOOD_BRIDGE);
@@ -716,16 +730,24 @@
       SASSY: "sassy",
       ANGRY: "angry",
       SHOCKED: "shocked",
-      SLEEPY: "sleepy"
+      SLEEPY: "sleepy",
+      GASPS: "gasp",
+      SUSPICIOUS: "suspicious",
+      TRIUMPHANT: "triumphant",
+      CURIOUS: "curious"
     };
 
     const MOOD_FALLBACK_POSES = {
       HAPPY: "idle",
-      LOVE: "tilt",
+      LOVE: "triumphant",
       SASSY: "tilt",
       ANGRY: "turn",
-      SHOCKED: "turn",
-      SLEEPY: "turn"
+      SHOCKED: "gasp",
+      SLEEPY: "tilt",
+      GASPS: "shocked",
+      SUSPICIOUS: "sassy",
+      TRIUMPHANT: "happy",
+      CURIOUS: "tilt"
     };
 
     function parseHash() {
@@ -1111,7 +1133,7 @@
       if (canonical === "SLEEPY") {
         basePitch *= 0.92;
         baseRate *= 0.94;
-      } else if (canonical === "SHOCKED" || canonical === "ANGRY") {
+      } else if (canonical === "SHOCKED" || canonical === "ANGRY" || canonical === "GASPS") {
         basePitch *= 1.04;
         baseRate *= 1.08;
       }
@@ -1247,24 +1269,29 @@
     });
 
     function preloadSprites() {
-      Object.values(state.profile.sprites).forEach(src => {
+      const uniqueSrcs = new Set(Object.values(state.profile.sprites).filter(Boolean));
+      uniqueSrcs.forEach(src => {
         const img = new Image();
         img.src = src;
       });
     }
 
     function applySpriteSrc(targetSrc, fallbackSrc) {
-      const desired = targetSrc || fallbackSrc;
+      const sprites = state.profile.sprites;
+      const primary = targetSrc || fallbackSrc || sprites.idle;
+      const fallback = (fallbackSrc && fallbackSrc !== primary) ? fallbackSrc : sprites.idle;
+
       petImg.onerror = () => {
         petImg.onerror = null;
-        if (fallbackSrc && !petImg.src.endsWith(fallbackSrc)) {
-          petImg.src = fallbackSrc;
-        } else if (!petImg.src.endsWith(state.profile.sprites.idle)) {
-          petImg.src = state.profile.sprites.idle;
+        if (fallback && !petImg.src.endsWith(`/${fallback}`) && petImg.getAttribute("src") !== fallback) {
+          petImg.src = fallback;
+        } else if (sprites.idle && petImg.getAttribute("src") !== sprites.idle) {
+          petImg.src = sprites.idle;
         }
       };
-      if (!petImg.src.endsWith(desired)) {
-        petImg.src = desired;
+
+      if (petImg.getAttribute("src") !== primary) {
+        petImg.src = primary;
       }
     }
 
@@ -1284,7 +1311,8 @@
       const sprites = state.profile.sprites;
       const moodKey = MOOD_SPRITE_KEYS[canonical] || "happy";
       const fallbackPose = MOOD_FALLBACK_POSES[canonical] || "idle";
-      applySpriteSrc(sprites[moodKey], sprites[fallbackPose]);
+      const fallbackSrc = sprites[fallbackPose] || sprites.idle;
+      applySpriteSrc(sprites[moodKey], fallbackSrc);
     }
 
     function scheduleIdleGlance() {
@@ -1341,7 +1369,7 @@
       const canonical = resolveCanonicalMood(rawTag);
       currentMood = rawTag;
       petStage.setAttribute("data-mood", rawTag);
-      moodBadge.textContent = rawTag === canonical ? canonical : `${rawTag} • ${canonical}`;
+      moodBadge.textContent = rawTag;
       setMoodSprite(canonical);
       scheduleIdleGlance();
     }
