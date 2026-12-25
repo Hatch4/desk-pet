@@ -1832,6 +1832,28 @@ Examples:
       }
     });
 
+    // Service Worker registration & one-time reload guard
+    if ("serviceWorker" in navigator) {
+      let hadControllerAtStart = Boolean(navigator.serviceWorker.controller);
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadControllerAtStart) {
+          hadControllerAtStart = true;
+          return;
+        }
+        if (sessionStorage.getItem("deskpet_sw_reloaded") === "1") return;
+        sessionStorage.setItem("deskpet_sw_reloaded", "1");
+        window.location.reload();
+      });
+
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("./sw.js")
+          .then((reg) => reg.update())
+          .catch(() => {});
+      });
+    }
+
     // Init
     applyTheme();
     renderChat();
