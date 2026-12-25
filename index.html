@@ -1208,33 +1208,9 @@
       if (!cleaned) return [];
 
       const sentences = cleaned.match(/[^.!?]+[.!?]*/g) || [cleaned];
-      const chunks = [];
-
-      for (const s of sentences) {
-        const trimmed = s.trim();
-        if (!trimmed) continue;
-
-        if (trimmed.length <= 100) {
-          chunks.push(trimmed);
-          continue;
-        }
-
-        const subClauses = trimmed.match(/[^,;]+[,;]*/g) || [trimmed];
-        let buffer = "";
-        for (const clause of subClauses) {
-          const part = clause.trim();
-          if (!part) continue;
-          if ((buffer + " " + part).trim().length <= 90) {
-            buffer = (buffer + " " + part).trim();
-          } else {
-            if (buffer) chunks.push(buffer);
-            buffer = part;
-          }
-        }
-        if (buffer) chunks.push(buffer);
-      }
-
-      return chunks;
+      return sentences
+        .map((s) => s.trim())
+        .filter(Boolean);
     }
 
     function speakReply(text, mood = "HAPPY", voiceConfig = null, options = {}) {
@@ -1247,7 +1223,6 @@
       cancelSpeech(!wasSpeaking && immediate);
       const seq = speakSeq;
       const chosen = pickVoice(voiceConfig);
-      const canonical = resolveCanonicalMood(mood);
 
       let basePitch = voiceConfig
         ? (voiceConfig.pitch ?? 1.0)
@@ -1255,14 +1230,6 @@
       let baseRate = voiceConfig
         ? (voiceConfig.rate ?? 1.0)
         : (state.voiceRate ?? state.profile.voice?.rate ?? 1.0);
-
-      if (canonical === "SLEEPY") {
-        basePitch *= 0.92;
-        baseRate *= 0.94;
-      } else if (canonical === "SHOCKED" || canonical === "ANGRY" || canonical === "GASPS") {
-        basePitch *= 1.04;
-        baseRate *= 1.08;
-      }
 
       basePitch = Math.max(0.5, Math.min(2, basePitch));
       baseRate = Math.max(0.6, Math.min(1.45, baseRate));
