@@ -16,6 +16,8 @@
       --accent: #00f0ff;
       --accent-secondary: #38bdf8;
       --mood-glow: var(--accent);
+      --flip-x: 1;
+      --flip-y: 1;
     }
 
     *, *::before, *::after {
@@ -66,26 +68,29 @@
 
     .header-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .header-actions button {
       background: transparent;
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       cursor: pointer;
     }
 
     .header-actions button:hover,
-    .header-actions button.active-voice {
+    .header-actions button.active-voice,
+    .header-actions button.active-mode {
       border-color: var(--accent);
       color: var(--accent);
     }
 
-    /* Pet Stage — takes up at least half the screen */
+    /* Pet Stage */
     .stage {
       flex: 1 1 52%;
       min-height: 50dvh;
@@ -112,6 +117,16 @@
       background: #05070e;
     }
 
+    .sprite-transform {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(var(--flip-x), var(--flip-y));
+      transition: transform 0.2s ease;
+    }
+
     .pet-sprite {
       width: 90%;
       height: 90%;
@@ -133,6 +148,62 @@
       border: 1px solid var(--mood-glow);
       color: var(--mood-glow);
       transition: all 0.3s ease;
+    }
+
+    /* Ghost / Pepper's Ghost Mode */
+    body.ghost-mode {
+      background-color: #000000;
+    }
+
+    body.ghost-mode header,
+    body.ghost-mode #chat-box,
+    body.ghost-mode .input-bar {
+      display: none;
+    }
+
+    body.ghost-mode .stage {
+      flex: 1 1 100%;
+      min-height: 100dvh;
+      background: #000000;
+      padding: 0;
+    }
+
+    body.ghost-mode .aura-ring {
+      width: min(86vw, 76dvh, 520px);
+      height: min(86vw, 76dvh, 520px);
+      border-color: transparent;
+      box-shadow: none;
+      background: #000000;
+    }
+
+    body.ghost-mode .pet-sprite {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      object-fit: contain;
+    }
+
+    body.ghost-mode .mood-badge {
+      display: none;
+    }
+
+    .ghost-exit-btn {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+      background: rgba(5, 7, 14, 0.75);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    body.ghost-mode .ghost-exit-btn {
+      display: inline-block;
     }
 
     /* Mood-Reactive Animations */
@@ -502,12 +573,16 @@
 </head>
 <body>
 
+  <button type="button" class="ghost-exit-btn" id="btn-exit-ghost">Exit Ghost</button>
+
   <header>
     <div class="pet-title">
       <span class="pet-name" id="header-pet-name">Desk Pet</span>
       <span class="pet-subtitle" id="header-pet-sub">Loading companion...</span>
     </div>
     <div class="header-actions">
+      <button type="button" id="btn-ghost">👻 Ghost</button>
+      <button type="button" id="btn-flip">↕️ Flip</button>
       <button type="button" id="btn-voice">🔊 Voice</button>
       <button type="button" id="btn-settings">⚙️ Settings</button>
     </div>
@@ -515,7 +590,9 @@
 
   <section class="stage" id="pet-stage" data-mood="HAPPY">
     <div class="aura-ring">
-      <img id="pet-img" class="pet-sprite" src="dad.png" alt="Desk Pet" />
+      <div class="sprite-transform" id="sprite-transform">
+        <img id="pet-img" class="pet-sprite" src="dad.png" alt="Desk Pet" />
+      </div>
     </div>
     <div class="mood-badge" id="mood-badge">HAPPY</div>
   </section>
@@ -750,18 +827,22 @@
       CURIOUS: "tilt"
     };
 
-    function parseHash() {
-      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      return {
-        key: params.get("key"),
-        player: params.get("player")
-      };
-    }
+    function applyHashToStorage() {
+      const rawHash = window.location.hash.replace(/^#/, "");
+      if (!rawHash) return null;
 
-    const hashData = parseHash();
-    if (hashData.key) localStorage.setItem("deskpet_api_key", hashData.key);
-    if (hashData.player && PROFILES[hashData.player]) {
-      localStorage.setItem("deskpet_player", hashData.player);
+      const params = new URLSearchParams(rawHash);
+      const key = params.get("key");
+      const player = (params.get("player") || "").trim().toLowerCase();
+
+      if (key) {
+        localStorage.setItem("deskpet_api_key", key);
+      }
+      if (player && PROFILES[player]) {
+        localStorage.setItem("deskpet_player", player);
+        return player;
+      }
+      return null;
     }
 
     function getSavedRate(playerKey, profile) {
@@ -799,9 +880,13 @@
         voiceRate: getSavedRate(playerKey, profile),
         voicePitch: getSavedPitch(playerKey, profile),
         voiceEnabled: localStorage.getItem(`deskpet_voice_on_${playerKey}`) !== "false",
+        ghostMode: localStorage.getItem("deskpet_ghost_mode") === "true",
+        flipY: localStorage.getItem("deskpet_flip_y") === "true",
         history: JSON.parse(localStorage.getItem(`deskpet_hist_${playerKey}`) || "[]")
       };
     }
+
+    applyHashToStorage();
 
     let state = getState();
     let currentMood = "HAPPY";
@@ -812,6 +897,7 @@
     let speakSeq = 0;
     let activeUtterance = null;
     let keepAliveTimer = null;
+    let previewTimer = null;
 
     const chatBox = document.getElementById("chat-box");
     const petStage = document.getElementById("pet-stage");
@@ -824,6 +910,9 @@
     const btnMic = document.getElementById("btn-mic");
     const sendBtn = document.getElementById("send-btn");
     const btnVoice = document.getElementById("btn-voice");
+    const btnGhost = document.getElementById("btn-ghost");
+    const btnExitGhost = document.getElementById("btn-exit-ghost");
+    const btnFlip = document.getElementById("btn-flip");
     const settingVoice = document.getElementById("setting-voice");
     const settingRate = document.getElementById("setting-rate");
     const settingRateValue = document.getElementById("setting-rate-value");
@@ -831,7 +920,6 @@
     const settingPitchValue = document.getElementById("setting-pitch-value");
     const btnTestVoice = document.getElementById("btn-test-voice");
 
-    // Speech-to-Text (Web Speech API)
     const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     let recognition = null;
     let isListening = false;
@@ -848,6 +936,8 @@
       speakSeq += 1;
       clearTimeout(speakTimer);
       speakTimer = null;
+      clearInterval(previewTimer);
+      previewTimer = null;
       stopKeepAlive();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
@@ -889,6 +979,7 @@
       recognition.onstart = () => {
         finalTranscript = "";
         cancelSpeech();
+        resetTestVoiceButton();
         userInput.placeholder = "Listening...";
         setListeningUI(true);
       };
@@ -949,6 +1040,13 @@
       }
       btnVoice.textContent = state.voiceEnabled ? "🔊 Voice" : "🔇 Muted";
       btnVoice.classList.toggle("active-voice", state.voiceEnabled);
+    }
+
+    function applyDisplayModes() {
+      document.body.classList.toggle("ghost-mode", state.ghostMode);
+      btnGhost.classList.toggle("active-mode", state.ghostMode);
+      document.documentElement.style.setProperty("--flip-y", state.flipY ? "-1" : "1");
+      btnFlip.classList.toggle("active-mode", state.flipY);
     }
 
     function getUniqueVoices() {
@@ -1025,13 +1123,18 @@
       return score;
     }
 
-    function pickVoice() {
+    function pickVoice(voiceConfig = null) {
       if (!("speechSynthesis" in window)) return null;
       const voices = getUniqueVoices();
       if (!voices.length) return null;
 
-      if (state.voiceName) {
-        const exact = voices.find((v) => v.name === state.voiceName);
+      const cfg = voiceConfig || {
+        voiceName: state.voiceName,
+        profile: state.profile
+      };
+
+      if (cfg.voiceName) {
+        const exact = voices.find((v) => v.name === cfg.voiceName);
         if (exact) return exact;
       }
 
@@ -1040,24 +1143,24 @@
         .slice()
         .sort((a, b) => scoreVoiceQuality(b) - scoreVoiceQuality(a));
 
-      const preferred = state.profile.voice?.preferredVoices || [];
+      const preferred = cfg.profile?.voice?.preferredVoices || [];
       for (const target of preferred) {
         const match = pool.find((v) => (v.name || "").toLowerCase().includes(target.toLowerCase()));
         if (match) return match;
       }
 
-      const genderHint = state.profile.voice?.genderHint;
+      const genderHint = cfg.profile?.voice?.genderHint;
       if (genderHint === "male") {
         const malePool = pool.filter(
           (v) => looksMaleVoice(v.name) || (!looksFemaleVoice(v.name) && !/natural|neural/i.test(v.name))
         );
         if (malePool.length) {
-          const idx = (state.profile.voice?.slotIndex ?? 0) % malePool.length;
+          const idx = (cfg.profile?.voice?.slotIndex ?? 0) % malePool.length;
           return malePool[idx];
         }
       }
 
-      const slot = state.profile.voice?.slotIndex ?? 0;
+      const slot = cfg.profile?.voice?.slotIndex ?? 0;
       return pool[slot % pool.length] || null;
     }
 
@@ -1118,17 +1221,22 @@
       return chunks;
     }
 
-    function speakReply(text, mood = "HAPPY") {
+    function speakReply(text, mood = "HAPPY", voiceConfig = null) {
       const chunks = splitIntoSpeechChunks(text);
-      if (!state.voiceEnabled || !("speechSynthesis" in window) || !chunks.length) return;
+      const enabled = voiceConfig ? voiceConfig.enabled : state.voiceEnabled;
+      if (!enabled || !("speechSynthesis" in window) || !chunks.length) return;
 
       cancelSpeech();
       const seq = speakSeq;
-      const chosen = pickVoice();
+      const chosen = pickVoice(voiceConfig);
       const canonical = resolveCanonicalMood(mood);
 
-      let basePitch = state.voicePitch ?? state.profile.voice?.pitch ?? 1.0;
-      let baseRate = state.voiceRate ?? state.profile.voice?.rate ?? 1.0;
+      let basePitch = voiceConfig
+        ? (voiceConfig.pitch ?? 1.0)
+        : (state.voicePitch ?? state.profile.voice?.pitch ?? 1.0);
+      let baseRate = voiceConfig
+        ? (voiceConfig.rate ?? 1.0)
+        : (state.voiceRate ?? state.profile.voice?.rate ?? 1.0);
 
       if (canonical === "SLEEPY") {
         basePitch *= 0.92;
@@ -1142,7 +1250,7 @@
       baseRate = Math.max(0.6, Math.min(1.45, baseRate));
 
       const speakNext = (index) => {
-        if (seq !== speakSeq || !state.voiceEnabled || index >= chunks.length) {
+        if (seq !== speakSeq || index >= chunks.length) {
           stopKeepAlive();
           return;
         }
@@ -1163,7 +1271,7 @@
 
         let finished = false;
         const advance = () => {
-          if (finished || seq !== speakSeq || !state.voiceEnabled) return;
+          if (finished || seq !== speakSeq) return;
           finished = true;
           clearTimeout(speakTimer);
           const pauseMs = /[.!?]$/.test(chunks[index]) ? 120 : 65;
@@ -1214,34 +1322,24 @@
         Math.min(1.6, parseFloat(settingPitch.value) || draftProfile.voice?.pitch || 1.0)
       );
 
-      const prevProfile = state.profile;
-      const prevVoiceName = state.voiceName;
-      const prevVoiceRate = state.voiceRate;
-      const prevVoicePitch = state.voicePitch;
-      const prevVoiceEnabled = state.voiceEnabled;
-
       cancelSpeech();
       isPreviewingVoice = true;
       btnTestVoice.textContent = "⏹ Stop";
 
-      state.profile = draftProfile;
-      state.voiceName = draftVoiceName;
-      state.voiceRate = draftRate;
-      state.voicePitch = draftPitch;
-      state.voiceEnabled = true;
-
       const sampleText = `${draftName} takes the stage for ${draftNick} at ${draftRate.toFixed(2)}x speed and ${draftPitch.toFixed(2)} pitch, while Siri calls in sick.`;
-      speakReply(sampleText, currentMood);
+      speakReply(sampleText, currentMood, {
+        enabled: true,
+        profile: draftProfile,
+        voiceName: draftVoiceName,
+        rate: draftRate,
+        pitch: draftPitch
+      });
 
       const seqAtStart = speakSeq;
-      const checkDone = setInterval(() => {
+      previewTimer = setInterval(() => {
         if (seqAtStart !== speakSeq || (!window.speechSynthesis.speaking && !speakTimer)) {
-          clearInterval(checkDone);
-          state.profile = prevProfile;
-          state.voiceName = prevVoiceName;
-          state.voiceRate = prevVoiceRate;
-          state.voicePitch = prevVoicePitch;
-          state.voiceEnabled = prevVoiceEnabled;
+          clearInterval(previewTimer);
+          previewTimer = null;
           resetTestVoiceButton();
         }
       }, 250);
@@ -1266,6 +1364,24 @@
         speakReply(`${state.petName} returns to the spotlight.`, currentMood);
       }
       updateVoiceButton();
+    });
+
+    btnGhost.addEventListener("click", () => {
+      state.ghostMode = !state.ghostMode;
+      localStorage.setItem("deskpet_ghost_mode", String(state.ghostMode));
+      applyDisplayModes();
+    });
+
+    btnExitGhost.addEventListener("click", () => {
+      state.ghostMode = false;
+      localStorage.setItem("deskpet_ghost_mode", "false");
+      applyDisplayModes();
+    });
+
+    btnFlip.addEventListener("click", () => {
+      state.flipY = !state.flipY;
+      localStorage.setItem("deskpet_flip_y", String(state.flipY));
+      applyDisplayModes();
     });
 
     function preloadSprites() {
@@ -1359,6 +1475,7 @@
       headerPetName.textContent = state.petName;
       headerPetSub.textContent = `${state.profile.species} • ${state.nickname}'s desk pet`;
       updateVoiceButton();
+      applyDisplayModes();
     }
 
     function setMood(mood) {
@@ -1561,6 +1678,18 @@ Examples:
       sendMessage(text);
     });
 
+    function syncFromUrlHash() {
+      const matchedPlayer = applyHashToStorage();
+      state = getState();
+      currentMood = "HAPPY";
+      petStage.setAttribute("data-mood", "HAPPY");
+      moodBadge.textContent = "HAPPY";
+      applyTheme();
+      renderChat();
+      scheduleIdleGlance();
+      return matchedPlayer;
+    }
+
     // Settings Modal Logic
     const modal = document.getElementById("settings-modal");
     const settingPlayer = document.getElementById("setting-player");
@@ -1689,6 +1818,18 @@ Examples:
       renderChat();
       setMood("HAPPY");
       modal.classList.remove("open");
+    });
+
+    window.addEventListener("hashchange", () => {
+      cancelSpeech();
+      resetTestVoiceButton();
+      syncFromUrlHash();
+    });
+
+    window.addEventListener("pageshow", () => {
+      if (window.location.hash) {
+        syncFromUrlHash();
+      }
     });
 
     // Init
